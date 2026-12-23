@@ -35,7 +35,9 @@
 - 基座模型：`Qwen/Qwen3.5-4B`（ModelScope: <https://modelscope.cn/models/Qwen/Qwen3.5-4B>）
 - JevAny 代码：<https://github.com/SimpleJev/JevAny>（本地 `JevAny/`，含 ROCm/PIL 适配补丁）
 - JevAny 预训练 LoRA：本地 `models/JevAny-Qwen3.5-4B-LoRA`
-- 本仓库训练的决策 Adapter：`runs/drive_sft_v4/adapter_model.safetensors`（约 62MB，本地保存，后续可发布到 HF/ModelScope）
+- 本仓库训练的决策 LoRA（已随仓库上传 `runs/drive_sft_*/`，每个约 62MB；仅保留最终产物，中间 `checkpoints/` 与 `trainer_state.pt` 因体积未上传）：
+  - `runs/drive_sft_v1`、`runs/drive_sft_v2`、`runs/drive_sft_v3`、`runs/drive_sft_v3_fix1`、`runs/drive_sft_v4`
+  - 每个目录包含 `adapter_model.safetensors`、`adapter_config.json`、`head.pt`、`training_config.json`、`training_metrics.json`、`trainer_state.json`
 - 训练/评测数据：`data/drive_sft_v4/`（`records_*.jsonl`、`train_bal.jsonl`）
 
 ## 复现命令（Windows / ROCm，`.venv` 复用 `C:\Users\TL\rocm-env`）
