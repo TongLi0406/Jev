@@ -1,0 +1,15 @@
+{
+  "tag": "shield_smoke",
+  "policy": "expert",
+  "checkpoint": null,
+  "scenario": "dev",
+  "traffic": 0.3,
+  "max_steps": 60,
+  "n": 1,
+  "safe": 1,
+  "crashes": [],
+  "out_of_road": [],
+  "mean_dist_m": 28.9,
+  "elapsed_s": 9.4,
+  "failure_ctx": {}
+}

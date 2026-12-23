@@ -1,0 +1,84 @@
+[
+  {
+    "seed": 200,
+    "policy": "expert",
+    "checkpoint": null,
+    "decisions": 58,
+    "steps": 174,
+    "done": true,
+    "dist_m": 90.7,
+    "info": {
+      "crash": true,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 18,
+      "keep_lane": 39,
+      "brake": 1
+    },
+    "latency_ms_median": null
+  },
+  {
+    "seed": 201,
+    "policy": "expert",
+    "checkpoint": null,
+    "decisions": 100,
+    "steps": 300,
+    "done": false,
+    "dist_m": 122.2,
+    "info": {
+      "crash": false,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 26,
+      "keep_lane": 72,
+      "brake": 2
+    },
+    "latency_ms_median": null
+  },
+  {
+    "seed": 202,
+    "policy": "expert",
+    "checkpoint": null,
+    "decisions": 100,
+    "steps": 300,
+    "done": false,
+    "dist_m": 117.9,
+    "info": {
+      "crash": false,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 32,
+      "keep_lane": 62,
+      "brake": 4,
+      "change_left": 1,
+      "change_right": 1
+    },
+    "latency_ms_median": null
+  },
+  {
+    "seed": 203,
+    "policy": "expert",
+    "checkpoint": null,
+    "decisions": 79,
+    "steps": 237,
+    "done": true,
+    "dist_m": 129.3,
+    "info": {
+      "crash": true,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 37,
+      "keep_lane": 37,
+      "brake": 5
+    },
+    "latency_ms_median": null
+  }
+]

@@ -1,0 +1,12 @@
+# large local artifacts (models, envs, generated data, training runs)
+.venv/
+models/
+runs/
+data/
+out/
+__pycache__/
+*.log
+
+# per-decision eval frames (keep summaries/records)
+results/loop/_frames_*/
+results/**/_frames_*/

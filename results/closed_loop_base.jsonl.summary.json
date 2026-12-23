@@ -1,0 +1,82 @@
+[
+  {
+    "seed": 200,
+    "policy": "jev",
+    "checkpoint": "models/JevAny-Qwen3.5-4B-LoRA",
+    "decisions": 35,
+    "steps": 105,
+    "done": true,
+    "dist_m": 64.6,
+    "info": {
+      "crash": true,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 2,
+      "keep_lane": 33
+    },
+    "latency_ms_median": 338.0
+  },
+  {
+    "seed": 201,
+    "policy": "jev",
+    "checkpoint": "models/JevAny-Qwen3.5-4B-LoRA",
+    "decisions": 58,
+    "steps": 174,
+    "done": true,
+    "dist_m": 105.1,
+    "info": {
+      "crash": false,
+      "out_of_road": true,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 1,
+      "keep_lane": 38,
+      "nudge_left": 15,
+      "nudge_right": 4
+    },
+    "latency_ms_median": 338.1
+  },
+  {
+    "seed": 202,
+    "policy": "jev",
+    "checkpoint": "models/JevAny-Qwen3.5-4B-LoRA",
+    "decisions": 34,
+    "steps": 102,
+    "done": true,
+    "dist_m": 60.1,
+    "info": {
+      "crash": true,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 1,
+      "keep_lane": 32,
+      "nudge_left": 1
+    },
+    "latency_ms_median": 339.7
+  },
+  {
+    "seed": 203,
+    "policy": "jev",
+    "checkpoint": "models/JevAny-Qwen3.5-4B-LoRA",
+    "decisions": 58,
+    "steps": 174,
+    "done": true,
+    "dist_m": 147.2,
+    "info": {
+      "crash": true,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 1,
+      "keep_lane": 50,
+      "nudge_left": 7
+    },
+    "latency_ms_median": 337.5
+  }
+]

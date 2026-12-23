@@ -1,0 +1,30 @@
+# v3: validated expert (0 crash on dev 0.3/0.5), richer privileged state features
+# (obstacle gap/closing/TTC, free adjacent lanes, predicted collision, lane-change state).
+base = "Qwen/Qwen3.5-4B"
+base_load_path = "d:/models/jev-drive/models/Qwen3.5-4B"
+init_from = "d:/models/jev-drive/models/JevAny-Qwen3.5-4B-LoRA"
+data = "data/drive_sft_v3/train_bal.jsonl"
+eval_data = "data/drive_sft_v3/val.jsonl"
+out = "runs/drive_sft_v3"
+multimodal = true
+device = "cuda"
+weights_dtype = "bf16"
+dtype = "bf16"
+lora = 8
+lora_targets = "all"
+lora_dropout = 0.0
+head_dim = 256
+head_residual_dim = 256
+epochs = 1
+lr = 0.00002
+batch = 1
+accum = 8
+checkpointing = 1
+seed = 42
+p_none = 0.0
+p_none_distract = 0.0
+p_distract = 0.0
+eval_before_start = true
+eval_every_steps = 100
+eval_records = 150
+checkpoint_every_steps = 100

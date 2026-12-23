@@ -1,0 +1,80 @@
+[
+  {
+    "seed": 200,
+    "policy": "jev",
+    "checkpoint": "runs/drive_sft_v1",
+    "decisions": 28,
+    "steps": 84,
+    "done": true,
+    "dist_m": 53.0,
+    "info": {
+      "crash": true,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 12,
+      "keep_lane": 16
+    },
+    "latency_ms_median": 339.8
+  },
+  {
+    "seed": 201,
+    "policy": "jev",
+    "checkpoint": "runs/drive_sft_v1",
+    "decisions": 33,
+    "steps": 99,
+    "done": true,
+    "dist_m": 64.4,
+    "info": {
+      "crash": false,
+      "out_of_road": true,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 14,
+      "keep_lane": 12,
+      "nudge_left": 7
+    },
+    "latency_ms_median": 339.4
+  },
+  {
+    "seed": 202,
+    "policy": "jev",
+    "checkpoint": "runs/drive_sft_v1",
+    "decisions": 32,
+    "steps": 96,
+    "done": true,
+    "dist_m": 65.0,
+    "info": {
+      "crash": true,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 14,
+      "keep_lane": 18
+    },
+    "latency_ms_median": 338.6
+  },
+  {
+    "seed": 203,
+    "policy": "jev",
+    "checkpoint": "runs/drive_sft_v1",
+    "decisions": 54,
+    "steps": 162,
+    "done": true,
+    "dist_m": 148.6,
+    "info": {
+      "crash": true,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 15,
+      "keep_lane": 34,
+      "nudge_left": 5
+    },
+    "latency_ms_median": 338.1
+  }
+]

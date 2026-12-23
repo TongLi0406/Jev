@@ -1,0 +1,347 @@
+"""Shard merging preserves the results of evaluating the whole population."""
+import json
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+from jevany.benchmark import evaluate_records
+from jevany.suite import digest, read_json, read_jsonl, write_json, write_jsonl
+from scripts import eval_multimodal, merge_eval_shards
+
+
+class Predictor:
+    temperature = 1.0
+    base_loading = {"canonical_base": "fixture"}
+
+    def __init__(self, run, *_args):
+        self.run = Path(run)
+
+    def __call__(self, record):
+        return {
+            "probabilities": {"q": {"a": 0.75, "b": 0.25}},
+            "logits": {"q": {"a": math.log(0.75), "b": math.log(0.25)}},
+            "inference_temperature": self.temperature,
+            "latency_ms": record["state"]["index"] + 1,
+        }
+
+
+def make_records(count):
+    return [
+        {
+            "state": {"index": index},
+            "media": [],
+            "questions": {"q": {
+                "type": "choice", "criteria": {"a": "A", "b": "B"},
+                "label": "a" if index % 2 else "b", "src": "fixture_choice",
+            }},
+            "_meta": {
+                "id": f"row-{index:03d}", "source": "fixture",
+                "group_id": f"row-{index:03d}", "variant": "clean",
+            },
+        }
+        for index in range(count)
+    ]
+
+
+def make_shards(tmp_path, monkeypatch, count=2, indices=(0, 1, 2), *, records=None):
+    records = make_records(count) if records is None else records
+    suite = tmp_path / "suite"
+    suite.mkdir()
+    split = suite / "development.jsonl"
+    write_jsonl(split, records)
+    write_json(suite / "manifest.json", {
+        "files": {split.name: {"sha256": digest(split), "records": len(records)}},
+    })
+    run = tmp_path / "checkpoint"
+    run.mkdir()
+    root = tmp_path / "shards"
+    monkeypatch.setattr(eval_multimodal, "LocalPredictor", Predictor)
+    for directory_index, shard_index in enumerate(indices):
+        monkeypatch.setattr(sys, "argv", [
+            "eval_multimodal.py", "--run", str(run), "--suite", str(suite),
+            "--out", str(root / f"shard-{directory_index:03d}"), "--device", "cpu",
+            "--num-shards", str(len(indices)), "--shard-index", str(shard_index),
+        ])
+        eval_multimodal.main()
+    return root, records, run
+
+
+def merge(root, output, monkeypatch):
+    monkeypatch.setattr(sys, "argv", [
+        "merge_eval_shards.py", "--root", str(root), "--out", str(output),
+    ])
+    merge_eval_shards.main()
+
+
+@pytest.fixture(params=["directory", "file", "symlink", "dangling-symlink"])
+def occupied_output(tmp_path, request):
+    output = tmp_path / "occupied"
+    if request.param == "directory":
+        output.mkdir()
+        retained = output / "report.json"
+    elif request.param == "file":
+        retained = output
+    else:
+        target = tmp_path / "target"
+        output.symlink_to(target, target_is_directory=True)
+        if request.param == "symlink":
+            target.mkdir()
+        retained = target / "report.json"
+    if request.param != "dangling-symlink":
+        retained.write_text("existing result", encoding="utf-8")
+
+    yield output
+
+    if request.param in ("symlink", "dangling-symlink"):
+        assert output.is_symlink() and output.readlink() == target
+    if request.param == "dangling-symlink":
+        assert not target.exists()
+    else:
+        assert retained.read_text(encoding="utf-8") == "existing result"
+
+
+def test_evaluation_rejects_occupied_output_before_loading(
+    occupied_output, tmp_path, monkeypatch, capsys,
+):
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("suite or predictor was loaded for an occupied output path")
+
+    monkeypatch.setattr(eval_multimodal, "verify_suite_artifacts", forbidden)
+    monkeypatch.setattr(eval_multimodal, "load_split", forbidden)
+    monkeypatch.setattr(eval_multimodal, "LocalPredictor", forbidden)
+    monkeypatch.setattr(sys, "argv", [
+        "eval_multimodal.py", "--run", "unused-checkpoint",
+        "--suite", str(tmp_path / "unused-suite"), "--out", str(occupied_output),
+        "--device", "cpu",
+    ])
+
+    with pytest.raises(SystemExit) as stopped:
+        eval_multimodal.main()
+
+    assert stopped.value.code == 2
+    error = capsys.readouterr().err
+    assert "--out already exists" in error and str(occupied_output) in error
+
+
+def test_merge_rejects_occupied_output_before_reading_shards(
+    occupied_output, tmp_path, monkeypatch,
+):
+    root, _, _ = make_shards(tmp_path, monkeypatch)
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("shard data was loaded for an occupied output path")
+
+    monkeypatch.setattr(merge_eval_shards, "read_json", forbidden)
+    with pytest.raises(FileExistsError) as stopped:
+        merge(root, occupied_output, monkeypatch)
+
+    assert str(occupied_output) in str(stopped.value)
+
+
+@pytest.mark.parametrize("count,indices", [
+    pytest.param(5, (0, 1), id="uneven-nonempty-shards"),
+    pytest.param(2, (0, 1, 2), id="empty-last-shard"),
+    pytest.param(2, (2, 1, 0), id="empty-first-shard"),
+    pytest.param(0, (0, 1), id="all-empty-shards"),
+])
+def test_merge_matches_unsharded_evaluation(tmp_path, monkeypatch, capsys, count, indices):
+    root, records, run = make_shards(tmp_path, monkeypatch, count, indices)
+    expected, rows = evaluate_records(records, Predictor(run), tmp_path / "unsharded")
+    output = tmp_path / "merged"
+
+    merge(root, output, monkeypatch)
+
+    report = read_json(output / "report.json")
+    assert {key: report[key] for key in expected} == expected
+    assert report["shards"] == len(indices)
+    assert read_json(output / "rows.json") == rows
+    assert (output / "predictions.jsonl").read_text() == (
+        tmp_path / "unsharded" / "predictions.jsonl"
+    ).read_text()
+    assert json.loads(capsys.readouterr().out) == {
+        "records": count, "questions": count, "clean": expected["clean"],
+    }
+
+
+@pytest.mark.parametrize("variant", ["permuted", "contrastive"])
+@pytest.mark.parametrize("num_shards", [1, 2, 4])
+def test_related_records_stay_together_and_merge_matches_unsharded(
+    tmp_path, monkeypatch, variant, num_shards,
+):
+    records = make_records(6)
+    # Interleave three groups so a row-based shard can separate each sibling.
+    for index, record in enumerate(records):
+        group = f"group-{index % 3}"
+        record["_meta"]["group_id"] = group
+        if variant == "permuted" and index >= 3:
+            record["_meta"].update(variant="permuted", parent_id=records[index - 3]["_meta"]["id"])
+            record["questions"]["q"]["criteria"] = {"b": "B", "a": "A"}
+            record["questions"]["q"]["label"] = records[index - 3]["questions"]["q"]["label"]
+        elif variant == "contrastive":
+            record["_meta"].update(pair_id=group, sibling="a" if index < 3 else "b")
+
+    root, records, run = make_shards(
+        tmp_path, monkeypatch, indices=tuple(range(num_shards)), records=records,
+    )
+    expected, rows = evaluate_records(records, Predictor(run), tmp_path / "unsharded")
+    output = tmp_path / "merged"
+    merge(root, output, monkeypatch)
+
+    report = read_json(output / "report.json")
+    assert {key: report[key] for key in expected} == expected
+    assert read_json(output / "rows.json") == rows
+    assert (output / "predictions.jsonl").read_text() == (
+        tmp_path / "unsharded" / "predictions.jsonl"
+    ).read_text()
+    membership = {}
+    for shard_index in range(num_shards):
+        shard_rows = read_json(root / f"shard-{shard_index:03d}" / "rows.json")
+        assert [row["id"] for row in shard_rows] == sorted(row["id"] for row in shard_rows)
+        for row in shard_rows:
+            assert membership.setdefault((row["source"], row["group"]), shard_index) == shard_index
+    assert len(membership) == 3
+
+
+def test_sharding_keeps_groups_from_different_sources_independent(tmp_path, monkeypatch):
+    records = make_records(4)
+    for index, record in enumerate(records):
+        record["_meta"].update(source=f"source-{index % 2}", group_id="shared-group-name")
+
+    root, _, _ = make_shards(tmp_path, monkeypatch, indices=(0, 1), records=records)
+
+    for shard_index in range(2):
+        rows = read_json(root / f"shard-{shard_index:03d}" / "rows.json")
+        assert [row["id"] for row in rows] == [
+            record["_meta"]["id"] for record in records
+            if record["_meta"]["source"] == f"source-{shard_index}"
+        ]
+
+
+def test_sharding_still_rejects_an_incomplete_contrastive_pair(tmp_path, monkeypatch):
+    records = make_records(1)
+    records[0]["_meta"].update(pair_id="missing-sibling", sibling="a")
+
+    with pytest.raises(ValueError, match="incomplete contrastive pair"):
+        make_shards(tmp_path, monkeypatch, indices=(0, 1), records=records)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("mode", "blank"),
+    ("checkpoint", {"requested": "different-model"}),
+    ("calibration", {
+        "inference_temperature": 2.0, "additional_temperature": 1.0,
+        "logits_recorded": False,
+    }),
+    ("calibration", {
+        "inference_temperature": 1.0, "additional_temperature": 2.0,
+        "logits_recorded": False,
+    }),
+])
+def test_merge_rejects_conflicting_provenance_even_on_empty_shards(
+    tmp_path, monkeypatch, field, value,
+):
+    root, _, _ = make_shards(tmp_path, monkeypatch)
+    path = root / "shard-002" / "report.json"
+    report = read_json(path)
+    assert report["coverage"]["evaluated_questions"] == 0
+    report[field] = value
+    write_json(path, report)
+    output = tmp_path / "merged"
+
+    with pytest.raises(ValueError, match=f"shard provenance differs for {field}"):
+        merge(root, output, monkeypatch)
+
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("changed_file", ["development.jsonl", "manifest.json"])
+def test_merge_rejects_a_suite_changed_after_evaluation(tmp_path, monkeypatch, changed_file):
+    root, records, _ = make_shards(tmp_path, monkeypatch)
+    suite = tmp_path / "suite"
+    manifest_path = suite / "manifest.json"
+    manifest = read_json(manifest_path)
+    if changed_file == "development.jsonl":
+        # A rebuilt suite can keep every ID while changing the correct answers.
+        records[0]["questions"]["q"]["label"] = "a"
+        split = suite / changed_file
+        write_jsonl(split, records)
+        manifest["files"][split.name]["sha256"] = digest(split)
+    else:
+        manifest["holdout_sources"] = ["fixture"]
+    write_json(manifest_path, manifest)
+    output = tmp_path / "merged"
+
+    with pytest.raises(ValueError, match="suite checksum differs from shard provenance"):
+        merge(root, output, monkeypatch)
+
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("field,filename", [
+    ("suite_manifest_sha256", "manifest.json"),
+    ("split_sha256", "development.jsonl"),
+])
+def test_merge_rejects_shared_incorrect_suite_provenance(tmp_path, monkeypatch, field, filename):
+    root, _, _ = make_shards(tmp_path, monkeypatch)
+    for shard in root.iterdir():
+        path = shard / "report.json"
+        report = read_json(path)
+        report[field] = "0" * 64
+        write_json(path, report)
+    output = tmp_path / "merged"
+
+    with pytest.raises(ValueError, match=f"suite checksum differs from shard provenance:.*{filename}"):
+        merge(root, output, monkeypatch)
+
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("predictor_method", ["__init__", "__call__"], ids=["loading", "inference"])
+def test_evaluation_keeps_original_suite_provenance(tmp_path, monkeypatch, predictor_method):
+    suite = tmp_path / "suite"
+    manifest_path = suite / "manifest.json"
+    split = suite / "development.jsonl"
+    original_hashes = {}
+    original_method = getattr(Predictor, predictor_method)
+
+    def rebuild_suite(self, *args):
+        if not original_hashes:
+            original_hashes.update(
+                suite_manifest_sha256=digest(manifest_path),
+                split_sha256=digest(split),
+            )
+            records = read_jsonl(split)
+            records[0]["questions"]["q"]["label"] = "a"
+            write_jsonl(split, records)
+            manifest = read_json(manifest_path)
+            manifest["files"][split.name]["sha256"] = digest(split)
+            write_json(manifest_path, manifest)
+        return original_method(self, *args)
+
+    monkeypatch.setattr(Predictor, predictor_method, rebuild_suite)
+    root, _, _ = make_shards(tmp_path, monkeypatch, indices=(0,))
+    report = read_json(root / "shard-000" / "report.json")
+    # Predictions still use the old in-memory records after the suite is rebuilt.
+    assert read_json(root / "shard-000" / "rows.json")[0]["label"] == 1
+    assert read_jsonl(split)[0]["questions"]["q"]["label"] == "a"
+    output = tmp_path / "merged"
+
+    with pytest.raises(ValueError, match="suite checksum differs from shard provenance"):
+        merge(root, output, monkeypatch)
+
+    assert not output.exists()
+    assert {field: report[field] for field in original_hashes} == original_hashes
+
+
+def test_merge_still_requires_all_shards_to_finish(tmp_path, monkeypatch):
+    root, _, _ = make_shards(tmp_path, monkeypatch)
+    path = root / "shard-002" / "report.json"
+    path.rename(path.with_name("unfinished.json"))
+    output = tmp_path / "merged"
+
+    with pytest.raises(ValueError, match="incomplete shard set"):
+        merge(root, output, monkeypatch)
+
+    assert not output.exists()

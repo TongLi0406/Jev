@@ -1,0 +1,21 @@
+[
+  {
+    "seed": 200,
+    "policy": "jev",
+    "checkpoint": "models/JevAny-Qwen3.5-4B-LoRA",
+    "decisions": 10,
+    "steps": 30,
+    "done": false,
+    "dist_m": 6.0,
+    "info": {
+      "crash": false,
+      "out_of_road": false,
+      "arrive_dest": false
+    },
+    "choices": {
+      "accelerate": 2,
+      "keep_lane": 8
+    },
+    "latency_ms_median": 335.2
+  }
+]

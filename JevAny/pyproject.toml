@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jevany"
+version = "0.3.0"
+description = "Open infra for decision model training and deployment"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Tianxin Wei" }]
+requires-python = ">=3.12"
+keywords = ["jev", "decision-model", "fine-tuning", "agents", "multimodal"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["pydantic>=2.9"]
+
+[project.scripts]
+jevany = "jevany.cli:main"
+
+[project.urls]
+Repository = "https://github.com/SimpleJev/JevAny"
+Issues = "https://github.com/SimpleJev/JevAny/issues"
+Models = "https://huggingface.co/collections/SimpleJev/jevany-adaptive-decision-systems-6abc8fd39266b1c17b11b4e6"
+
+[project.optional-dependencies]
+local = [
+    "accelerate>=1.15.0",
+    "huggingface-hub>=0.34",
+    "numpy>=2.2",
+    "peft>=0.21",
+    "scikit-learn>=1.6",
+    "torch>=2.6,<2.15",
+    "transformers>=5.17,<6",
+]
+
+serve = ["jevany[local]", "fastapi>=0.115", "uvicorn>=0.30"]
+# Fused Triton kernels for gated-DeltaNet layers (Qwen3.5/3.8). Linux + CUDA; see docs/DEPLOYMENT.md.
+fast = ["flash-linear-attention>=0.5"]
+train = ["jevany[local]", "datasets>=3.0", "wandb>=0.19"]
+multimodal = ["av>=14,<19", "pillow>=10", "torchvision>=0.21,<0.30"]
+bedrock = ["boto3>=1.40"]
+demo = [
+    "numpy>=2.2,<2.3",
+    "pillow>=10,<12",
+    "crafter==1.8.3",
+    "ruamel.yaml>=0.17,<0.18",
+    "vizdoom>=1.2.4,<1.4",
+]
+robotics = [
+    "numpy>=2.2,<2.3",
+    "pillow>=10,<12",
+    "pybullet==3.2.7",
+]
+dev = ["jevany[train,serve,multimodal]", "httpx>=0.28", "pytest>=9", "build>=1.2", "typesafe-sdk"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "server: needs a running JevAny server",
+    "demo: exercises optional CPU game or robotics engines",
+]
+
+[tool.setuptools.packages.find]
+include = ["jevany*"]
+
+[tool.setuptools.package-data]
+"jevany.datasets" = ["starter/*.jsonl", "starter/*.md"]
+"jevany.demos" = ["static/*", "recordings/*.txt", "recordings/*/*.json", "recordings/*/*.jpg"]

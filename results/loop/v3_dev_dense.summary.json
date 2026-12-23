@@ -1,0 +1,401 @@
+{
+  "tag": "v3_dev_dense",
+  "policy": "jev",
+  "checkpoint": "runs/drive_sft_v3",
+  "scenario": "dev_dense",
+  "traffic": 0.5,
+  "max_steps": 300,
+  "n": 12,
+  "safe": 11,
+  "crashes": [
+    210
+  ],
+  "out_of_road": [],
+  "mean_dist_m": 88.0,
+  "elapsed_s": 691.2,
+  "failure_ctx": {
+    "210": {
+      "step": 126,
+      "state": {
+        "speed_kmh": 11.5,
+        "steering": 0.0,
+        "lateral_offset_m": 0.01,
+        "lane_index": 0,
+        "lane_heading_err_deg": 0.7,
+        "lane_num": 3,
+        "lane_width_m": 3.5,
+        "target_lane_index": 0,
+        "front_gap_m": -0.0,
+        "front_speed_kmh": -11.4,
+        "front_closing_ms": 6.4,
+        "front_ttc_s": 0.0,
+        "left_lane_free": null,
+        "right_lane_free": true,
+        "pred_t_coll_s": 0.0,
+        "pred_coll_type": "LVehicle"
+      },
+      "near": [
+        {
+          "type": "LVehicle",
+          "fwd": 4.78,
+          "lat": 1.32,
+          "speed": -3.16
+        },
+        {
+          "type": "LVehicle",
+          "fwd": 2.82,
+          "lat": 3.7,
+          "speed": -6.16
+        },
+        {
+          "type": "MVehicle",
+          "fwd": 50.6,
+          "lat": -7.84,
+          "speed": 4.22
+        },
+        {
+          "type": "SVehicle",
+          "fwd": 55.44,
+          "lat": 7.78,
+          "speed": -3.02
+        }
+      ],
+      "final_choice": "brake",
+      "recent": [
+        {
+          "step": 108,
+          "choice": "brake",
+          "conf": 0.62,
+          "state": {
+            "speed_kmh": 11.6,
+            "steering": -0.0,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": 0.0,
+            "lane_index": 0,
+            "lane_heading_err_deg": 0.0,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 0,
+            "front_gap_m": null,
+            "left_lane_free": null,
+            "right_lane_free": true,
+            "pred_t_coll_s": 1.23,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "reason": "jev"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": 14.78,
+              "lat": 5.9,
+              "speed": -3.57
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 12.25,
+              "lat": 8.61,
+              "speed": -2.97
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 44.64,
+              "lat": -11.36,
+              "speed": 2.3
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 51.68,
+              "lat": 9.04,
+              "speed": -4.11
+            },
+            {
+              "type": "SVehicle",
+              "fwd": 55.66,
+              "lat": -5.4,
+              "speed": 2.83
+            }
+          ]
+        },
+        {
+          "step": 111,
+          "choice": "brake",
+          "conf": 0.49,
+          "state": {
+            "speed_kmh": 0.1,
+            "steering": 0.0,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": 0.0,
+            "lane_index": 0,
+            "lane_heading_err_deg": -0.0,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 0,
+            "front_gap_m": 8.7,
+            "front_speed_kmh": -16.0,
+            "front_closing_ms": 4.5,
+            "front_ttc_s": 1.9,
+            "left_lane_free": null,
+            "right_lane_free": true,
+            "pred_t_coll_s": 1.66,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "reason": "jev"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": 13.17,
+              "lat": 4.1,
+              "speed": -4.44
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 10.84,
+              "lat": 6.89,
+              "speed": -3.65
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 44.94,
+              "lat": -11.09,
+              "speed": 2.68
+            },
+            {
+              "type": "SVehicle",
+              "fwd": 56.02,
+              "lat": -3.35,
+              "speed": 1.99
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 49.88,
+              "lat": 11.12,
+              "speed": -5.15
+            }
+          ]
+        },
+        {
+          "step": 114,
+          "choice": "brake",
+          "conf": 0.72,
+          "state": {
+            "speed_kmh": 0.1,
+            "steering": 0.0,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": 0.0,
+            "lane_index": 0,
+            "lane_heading_err_deg": -0.0,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 0,
+            "front_gap_m": 7.0,
+            "front_speed_kmh": -19.1,
+            "front_closing_ms": 5.3,
+            "front_ttc_s": 1.3,
+            "left_lane_free": null,
+            "right_lane_free": true,
+            "pred_t_coll_s": 1.03,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "reason": "jev"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": 11.75,
+              "lat": 2.65,
+              "speed": -5.3
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 9.66,
+              "lat": 5.46,
+              "speed": -4.54
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 45.83,
+              "lat": -10.74,
+              "speed": 3.29
+            },
+            {
+              "type": "SVehicle",
+              "fwd": 56.49,
+              "lat": -1.12,
+              "speed": 0.99
+            }
+          ]
+        },
+        {
+          "step": 117,
+          "choice": "brake",
+          "conf": 0.6,
+          "state": {
+            "speed_kmh": 0.3,
+            "steering": 0.0,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": 0.0,
+            "lane_index": 0,
+            "lane_heading_err_deg": -0.0,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 0,
+            "front_gap_m": 3.4,
+            "front_speed_kmh": -19.6,
+            "front_closing_ms": 5.5,
+            "front_ttc_s": 0.6,
+            "left_lane_free": null,
+            "right_lane_free": true,
+            "pred_t_coll_s": 0.55,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "reason": "jev"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": 10.08,
+              "lat": 1.61,
+              "speed": -5.93
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 8.2,
+              "lat": 4.3,
+              "speed": -5.44
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 46.89,
+              "lat": -10.22,
+              "speed": 3.79
+            },
+            {
+              "type": "SVehicle",
+              "fwd": 56.65,
+              "lat": 1.25,
+              "speed": -0.16
+            }
+          ]
+        },
+        {
+          "step": 120,
+          "choice": "brake",
+          "conf": 0.59,
+          "state": {
+            "speed_kmh": 0.0,
+            "steering": 0.0,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": 0.0,
+            "lane_index": 0,
+            "lane_heading_err_deg": -0.0,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 0,
+            "front_gap_m": 1.6,
+            "front_speed_kmh": -21.9,
+            "front_closing_ms": 6.1,
+            "front_ttc_s": 0.3,
+            "left_lane_free": null,
+            "right_lane_free": true,
+            "pred_t_coll_s": 0.21,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "reason": "jev"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": 8.28,
+              "lat": 1.06,
+              "speed": -6.2
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 6.5,
+              "lat": 3.59,
+              "speed": -6.08
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 48.09,
+              "lat": -9.5,
+              "speed": 4.14
+            },
+            {
+              "type": "SVehicle",
+              "fwd": 56.51,
+              "lat": 3.68,
+              "speed": -1.18
+            }
+          ]
+        },
+        {
+          "step": 123,
+          "choice": "brake",
+          "conf": 0.67,
+          "state": {
+            "speed_kmh": 0.0,
+            "steering": 0.0,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": 0.0,
+            "lane_index": 0,
+            "lane_heading_err_deg": -0.0,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 0,
+            "front_gap_m": 1.7,
+            "front_speed_kmh": -21.7,
+            "front_closing_ms": 6.0,
+            "front_ttc_s": 0.3,
+            "left_lane_free": null,
+            "right_lane_free": true,
+            "pred_t_coll_s": 0.23,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "reason": "jev"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": 6.43,
+              "lat": 1.02,
+              "speed": -6.03
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 4.62,
+              "lat": 3.4,
+              "speed": -6.46
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 49.35,
+              "lat": -8.51,
+              "speed": 4.27
+            },
+            {
+              "type": "SVehicle",
+              "fwd": 56.04,
+              "lat": 6.11,
+              "speed": -2.14
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

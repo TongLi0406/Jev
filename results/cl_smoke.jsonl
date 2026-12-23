@@ -1,0 +1,10 @@
+{"seed": 200, "step": 0, "choice": "accelerate", "conf": 0.82, "state_text": "当前车速 0.0 km/h；所在车道 1/3；距本车道中心横向偏差 +0.00 m；车头相对车道方向偏差 +0.0°；当前已在导航目标车道。", "diag": {"reason": "jev"}}
+{"seed": 200, "step": 3, "choice": "accelerate", "conf": 0.26, "state_text": "当前车速 1.8 km/h；所在车道 1/3；距本车道中心横向偏差 +0.00 m；车头相对车道方向偏差 +0.0°；当前已在导航目标车道。", "diag": {"reason": "jev"}}
+{"seed": 200, "step": 6, "choice": "keep_lane", "conf": 0.38, "state_text": "当前车速 3.6 km/h；所在车道 1/3；距本车道中心横向偏差 +0.00 m；车头相对车道方向偏差 -0.0°；当前已在导航目标车道。", "diag": {"reason": "jev"}}
+{"seed": 200, "step": 9, "choice": "keep_lane", "conf": 0.41, "state_text": "当前车速 4.9 km/h；所在车道 1/3；距本车道中心横向偏差 +0.00 m；车头相对车道方向偏差 +0.0°；当前已在导航目标车道。", "diag": {"reason": "jev"}}
+{"seed": 200, "step": 12, "choice": "keep_lane", "conf": 0.54, "state_text": "当前车速 6.2 km/h；所在车道 1/3；距本车道中心横向偏差 +0.00 m；车头相对车道方向偏差 -0.0°；当前已在导航目标车道。", "diag": {"reason": "jev"}}
+{"seed": 200, "step": 15, "choice": "keep_lane", "conf": 0.61, "state_text": "当前车速 7.4 km/h；所在车道 1/3；距本车道中心横向偏差 +0.00 m；车头相对车道方向偏差 -0.0°；当前已在导航目标车道。", "diag": {"reason": "jev"}}
+{"seed": 200, "step": 18, "choice": "keep_lane", "conf": 0.62, "state_text": "当前车速 8.7 km/h；所在车道 1/3；距本车道中心横向偏差 +0.00 m；车头相对车道方向偏差 -0.0°；当前已在导航目标车道。", "diag": {"reason": "jev"}}
+{"seed": 200, "step": 21, "choice": "keep_lane", "conf": 0.56, "state_text": "当前车速 10.0 km/h；所在车道 1/3；距本车道中心横向偏差 +0.00 m；车头相对车道方向偏差 -0.0°；当前已在导航目标车道。", "diag": {"reason": "jev"}}
+{"seed": 200, "step": 24, "choice": "keep_lane", "conf": 0.74, "state_text": "当前车速 11.2 km/h；所在车道 1/3；距本车道中心横向偏差 +0.00 m；车头相对车道方向偏差 -0.0°；当前已在导航目标车道。", "diag": {"reason": "jev"}}
+{"seed": 200, "step": 27, "choice": "keep_lane", "conf": 0.72, "state_text": "当前车速 12.5 km/h；所在车道 1/3；距本车道中心横向偏差 +0.00 m；车头相对车道方向偏差 -0.0°；当前已在导航目标车道。", "diag": {"reason": "jev"}}
