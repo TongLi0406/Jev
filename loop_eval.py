@@ -20,6 +20,7 @@ from expert_policy import expert_choose, percieve
 from md_common import (
     HOLD_STEPS, OPTIONS, collision_partner, extract_state, frame_from_obs, make_env, state_to_text,
 )
+from local_traffic import LocalTraffic
 from safety import apply_shield
 from scenarios import resolve
 
@@ -36,14 +37,15 @@ def _near_objects(env, k=5):
 
 
 def run_seed(policy, seed, traffic, max_steps, model=None, checkpoint=None, frames_dir=None, shield=False,
-             map_config=None, horizon=None, continuous=False):
+             map_config=None, horizon=None, continuous=False, local_traffic=False, speed_limit=None):
     env = make_env(
-        seed=seed, traffic=traffic, with_idm=False, map_config=map_config,
+        seed=seed, traffic=0.0 if local_traffic else traffic, with_idm=False, map_config=map_config,
         horizon=horizon if horizon is not None else max(400, max_steps + 100),
         crash_done=not continuous,
     )
     obs, _ = env.reset()
-    drv = LaneDriver(env)
+    traffic_mgr = LocalTraffic(env, target=int(round(6 + traffic * 30))) if local_traffic else None
+    drv = LaneDriver(env, max_cruise=speed_limit)
     p0 = np.asarray(env.vehicle.position, dtype=float).copy()
     prev_pos = p0.copy()
     path_m = 0.0
@@ -88,6 +90,8 @@ def run_seed(policy, seed, traffic, max_steps, model=None, checkpoint=None, fram
             })
             history = history[-6:]
             obs, terminated, truncated, info = drv.step_option(choice)
+            if traffic_mgr is not None:
+                traffic_mgr.step()
             step += HOLD_STEPS
             cur_pos = np.asarray(env.vehicle.position, dtype=float)
             path_m += float(np.linalg.norm(cur_pos - prev_pos))
@@ -185,6 +189,7 @@ def main():
         rec = run_seed(
             args.policy, seed, cfg["traffic"], cfg["max_steps"], model, ckpt, frames_dir, args.shield,
             map_config=cfg.get("map"), horizon=cfg.get("horizon"), continuous=bool(cfg.get("continuous")),
+            local_traffic=bool(cfg.get("local_traffic")), speed_limit=cfg.get("speed_limit"),
         )
         rec["scenario"] = args.scenario
         rows.append(rec)

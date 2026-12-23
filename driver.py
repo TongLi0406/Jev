@@ -48,8 +48,9 @@ CHANGE_SETTLE_LAT = 0.35  # lane change completes when within this of the target
 
 
 class LaneDriver:
-    def __init__(self, env):
+    def __init__(self, env, max_cruise=None):
         self.env = env
+        self.max_cruise = float(max_cruise) if max_cruise else MAX_CRUISE_SPEED
         self.policy = IDMPolicy(env.vehicle, 42)
         self.change_target_idx = None
         self.change_age = 0
@@ -115,8 +116,8 @@ class LaneDriver:
     def _speed_limit(self):
         in_curve, near_curve = lane_geometry(self.env, pre_dist=PRE_CURVE_DIST)
         if in_curve or near_curve:
-            return CURVE_SPEED
-        return MAX_CRUISE_SPEED
+            return min(CURVE_SPEED, self.max_cruise)
+        return self.max_cruise
 
     def step_option(self, choice, steps=HOLD_STEPS):
         v0 = float(self.env.vehicle.speed)

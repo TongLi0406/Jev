@@ -33,13 +33,16 @@ SCENARIOS = {
     "test_dense": {"seeds": TEST_SEEDS, "traffic": 0.5, "max_steps": 300},
     # Long continuous driving (single episode, collisions are counted but do not end the episode)
     "anting_smoke": {"seeds": [400, 401], "traffic": 0.3, "max_steps": 300, "map": ANTING_BASE},
+    # speed_limit 4.3 m/s (~15.5 km/h) keeps the 14.9 km corridor near ~1 hour driving time.
     "anting_1h": {
         "seeds": [400], "traffic": 0.3, "max_steps": LONG_1H_STEPS,
-        "map": ANTING_LONG, "horizon": LONG_HORIZON, "continuous": True,
+        "map": ANTING_LONG, "horizon": LONG_HORIZON, "continuous": True, "local_traffic": True,
+        "speed_limit": 4.3,
     },
     "anting_1h_dense": {
         "seeds": [400], "traffic": 0.5, "max_steps": LONG_1H_STEPS,
-        "map": ANTING_LONG, "horizon": LONG_HORIZON, "continuous": True,
+        "map": ANTING_LONG, "horizon": LONG_HORIZON, "continuous": True, "local_traffic": True,
+        "speed_limit": 4.3,
     },
 }
 
