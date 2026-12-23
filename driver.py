@@ -68,10 +68,6 @@ class LaneDriver:
     def _pending_lane(self):
         if self.change_target_idx is None:
             return None
-        if lane_geometry(self.env, pre_dist=0.0)[0]:
-            # Traffic rule: no lane change inside a junction / curved segment.
-            self.change_target_idx = None
-            return None
         self.change_age += 1
         v = self.env.vehicle
         ref = list(v.navigation.current_ref_lanes)
@@ -119,9 +115,6 @@ class LaneDriver:
         return MAX_CRUISE_SPEED
 
     def step_option(self, choice, steps=HOLD_STEPS):
-        if choice in LANE_CHANGE_DELTA and lane_geometry(self.env, pre_dist=0.0)[0]:
-            # Traffic rule: lane changes are not allowed inside a junction / curved segment.
-            choice = "keep_lane"
         v0 = float(self.env.vehicle.speed)
         limit = self._speed_limit()
         target = v0 + SPEED_DELTA.get(choice, 0.0)

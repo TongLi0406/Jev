@@ -1,0 +1,579 @@
+{
+  "tag": "exp_r2_test_dense",
+  "policy": "expert",
+  "checkpoint": null,
+  "scenario": "test_dense",
+  "traffic": 0.5,
+  "max_steps": 300,
+  "n": 20,
+  "safe": 19,
+  "crashes": [
+    306
+  ],
+  "out_of_road": [],
+  "mean_dist_m": 94.6,
+  "elapsed_s": 570.0,
+  "failure_ctx": {
+    "306": {
+      "step": 177,
+      "state": {
+        "speed_kmh": 0.0,
+        "steering": -0.203,
+        "lateral_offset_m": -0.07,
+        "lane_index": 1,
+        "lane_heading_err_deg": 1.2,
+        "lane_num": 3,
+        "lane_width_m": 3.5,
+        "target_lane_index": 1,
+        "front_gap_m": 62.3,
+        "front_speed_kmh": 16.0,
+        "front_closing_ms": 0.0,
+        "front_ttc_s": null,
+        "left_lane_free": false,
+        "right_lane_free": true,
+        "in_junction": true,
+        "junction_ahead": false,
+        "junction_distance_m": 0.0,
+        "junction_conflict_type": "LVehicle",
+        "junction_conflict_fwd_m": 0.9,
+        "junction_conflict_lat_m": 3.6,
+        "junction_conflict_speed_ms": 2.9,
+        "pred_t_coll_s": 0.0,
+        "pred_coll_type": "LVehicle"
+      },
+      "near": [
+        {
+          "type": "LVehicle",
+          "fwd": 0.92,
+          "lat": 3.65,
+          "speed": 2.9
+        },
+        {
+          "type": "MVehicle",
+          "fwd": 3.49,
+          "lat": 6.13,
+          "speed": 3.36
+        },
+        {
+          "type": "LVehicle",
+          "fwd": 16.48,
+          "lat": -12.27,
+          "speed": 6.37
+        },
+        {
+          "type": "XLVehicle",
+          "fwd": 24.5,
+          "lat": -8.51,
+          "speed": 5.11
+        },
+        {
+          "type": "LVehicle",
+          "fwd": 34.12,
+          "lat": -16.05,
+          "speed": 2.69
+        },
+        {
+          "type": "LVehicle",
+          "fwd": 48.69,
+          "lat": -13.05,
+          "speed": 4.69
+        }
+      ],
+      "final_choice": "brake",
+      "recent": [
+        {
+          "step": 159,
+          "choice": "coast",
+          "conf": null,
+          "state": {
+            "speed_kmh": 0.0,
+            "steering": -0.187,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": -0.07,
+            "lane_index": 1,
+            "lane_heading_err_deg": 1.2,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 1,
+            "front_gap_m": 11.4,
+            "front_speed_kmh": 14.7,
+            "front_closing_ms": 0.0,
+            "front_ttc_s": null,
+            "left_lane_free": true,
+            "right_lane_free": false,
+            "in_junction": true,
+            "junction_ahead": false,
+            "junction_distance_m": 0.0,
+            "junction_conflict_type": "LVehicle",
+            "junction_conflict_fwd_m": -2.2,
+            "junction_conflict_lat_m": 13.9,
+            "junction_conflict_speed_ms": 0.8,
+            "pred_t_coll_s": 2.55,
+            "pred_coll_type": "MVehicle"
+          },
+          "diag": {
+            "front_gap": 11.4,
+            "front_speed": 4.1,
+            "closing": 0.0,
+            "t_coll": 2.55,
+            "conflict_type": "MVehicle",
+            "a_req": 0.0,
+            "can_left": false,
+            "can_right": false,
+            "in_curve": true,
+            "near_curve": true,
+            "junction_conflict": "MVehicle",
+            "action": [
+              0.0,
+              0.0
+            ],
+            "reason": "预测 2.5s 后有冲突，提前松油门观察"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": 8.03,
+              "lat": -5.11,
+              "speed": 3.57
+            },
+            {
+              "type": "LVehicle",
+              "fwd": -2.25,
+              "lat": 13.91,
+              "speed": 0.77
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 1.18,
+              "lat": 17.31,
+              "speed": -0.2
+            },
+            {
+              "type": "XLVehicle",
+              "fwd": 16.7,
+              "lat": -3.93,
+              "speed": 4.09
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 27.13,
+              "lat": -13.59,
+              "speed": 4.47
+            }
+          ]
+        },
+        {
+          "step": 162,
+          "choice": "coast",
+          "conf": null,
+          "state": {
+            "speed_kmh": 0.0,
+            "steering": -0.19,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": -0.07,
+            "lane_index": 1,
+            "lane_heading_err_deg": 1.2,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 1,
+            "front_gap_m": 67.0,
+            "front_speed_kmh": -0.1,
+            "front_closing_ms": 0.0,
+            "front_ttc_s": null,
+            "left_lane_free": true,
+            "right_lane_free": false,
+            "in_junction": true,
+            "junction_ahead": false,
+            "junction_distance_m": 0.0,
+            "junction_conflict_type": "LVehicle",
+            "junction_conflict_fwd_m": -2.0,
+            "junction_conflict_lat_m": 12.0,
+            "junction_conflict_speed_ms": 1.2,
+            "pred_t_coll_s": 1.21,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "front_gap": 67.0,
+            "front_speed": -0.0,
+            "closing": 0.0,
+            "t_coll": 1.21,
+            "conflict_type": "LVehicle",
+            "a_req": 0.0,
+            "can_left": false,
+            "can_right": false,
+            "in_curve": true,
+            "near_curve": true,
+            "junction_conflict": "LVehicle",
+            "action": [
+              0.0,
+              0.0
+            ],
+            "reason": "预测 1.2s 后有冲突，提前松油门观察"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": -1.96,
+              "lat": 12.04,
+              "speed": 1.23
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 9.2,
+              "lat": -6.64,
+              "speed": 4.39
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 1.17,
+              "lat": 15.7,
+              "speed": 0.27
+            },
+            {
+              "type": "XLVehicle",
+              "fwd": 17.95,
+              "lat": -4.74,
+              "speed": 4.27
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 28.47,
+              "lat": -14.1,
+              "speed": 4.44
+            }
+          ]
+        },
+        {
+          "step": 165,
+          "choice": "brake",
+          "conf": null,
+          "state": {
+            "speed_kmh": 0.0,
+            "steering": -0.193,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": -0.07,
+            "lane_index": 1,
+            "lane_heading_err_deg": 1.2,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 1,
+            "front_gap_m": 67.0,
+            "front_speed_kmh": -0.0,
+            "front_closing_ms": 0.0,
+            "front_ttc_s": null,
+            "left_lane_free": true,
+            "right_lane_free": false,
+            "in_junction": true,
+            "junction_ahead": false,
+            "junction_distance_m": 0.0,
+            "junction_conflict_type": "LVehicle",
+            "junction_conflict_fwd_m": -1.5,
+            "junction_conflict_lat_m": 10.2,
+            "junction_conflict_speed_ms": 1.6,
+            "pred_t_coll_s": 0.91,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "front_gap": 67.0,
+            "front_speed": -0.0,
+            "closing": 0.0,
+            "t_coll": 0.91,
+            "conflict_type": "LVehicle",
+            "a_req": 0.0,
+            "can_left": false,
+            "can_right": false,
+            "in_curve": true,
+            "near_curve": true,
+            "junction_conflict": "LVehicle",
+            "action": [
+              0.0,
+              -0.9
+            ],
+            "reason": "预测 0.9s 内发生碰撞，制动"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": -1.54,
+              "lat": 10.18,
+              "speed": 1.64
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 1.32,
+              "lat": 13.9,
+              "speed": 0.81
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 10.61,
+              "lat": -8.06,
+              "speed": 5.21
+            },
+            {
+              "type": "XLVehicle",
+              "fwd": 19.26,
+              "lat": -5.56,
+              "speed": 4.46
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 29.8,
+              "lat": -14.57,
+              "speed": 4.42
+            }
+          ]
+        },
+        {
+          "step": 168,
+          "choice": "brake",
+          "conf": null,
+          "state": {
+            "speed_kmh": 0.0,
+            "steering": -0.196,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": -0.07,
+            "lane_index": 1,
+            "lane_heading_err_deg": 1.2,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 1,
+            "front_gap_m": 58.4,
+            "front_speed_kmh": 17.0,
+            "front_closing_ms": 0.0,
+            "front_ttc_s": null,
+            "left_lane_free": true,
+            "right_lane_free": true,
+            "in_junction": true,
+            "junction_ahead": false,
+            "junction_distance_m": 0.0,
+            "junction_conflict_type": "LVehicle",
+            "junction_conflict_fwd_m": -1.0,
+            "junction_conflict_lat_m": 8.4,
+            "junction_conflict_speed_ms": 2.0,
+            "pred_t_coll_s": 0.62,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "front_gap": 58.4,
+            "front_speed": 4.7,
+            "closing": 0.0,
+            "t_coll": 0.62,
+            "conflict_type": "LVehicle",
+            "a_req": 0.0,
+            "can_left": false,
+            "can_right": false,
+            "in_curve": true,
+            "near_curve": true,
+            "junction_conflict": "LVehicle",
+            "action": [
+              0.0,
+              -0.9
+            ],
+            "reason": "预测 0.6s 内发生碰撞，制动"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": -1.01,
+              "lat": 8.35,
+              "speed": 1.99
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 1.63,
+              "lat": 11.92,
+              "speed": 1.45
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 12.04,
+              "lat": -9.23,
+              "speed": 4.74
+            },
+            {
+              "type": "XLVehicle",
+              "fwd": 20.62,
+              "lat": -6.39,
+              "speed": 4.64
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 31.11,
+              "lat": -15.0,
+              "speed": 4.3
+            }
+          ]
+        },
+        {
+          "step": 171,
+          "choice": "brake",
+          "conf": null,
+          "state": {
+            "speed_kmh": 0.0,
+            "steering": -0.198,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": -0.07,
+            "lane_index": 1,
+            "lane_heading_err_deg": 1.2,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 1,
+            "front_gap_m": 59.9,
+            "front_speed_kmh": 17.6,
+            "front_closing_ms": 0.0,
+            "front_ttc_s": null,
+            "left_lane_free": false,
+            "right_lane_free": true,
+            "in_junction": true,
+            "junction_ahead": false,
+            "junction_distance_m": 0.0,
+            "junction_conflict_type": "LVehicle",
+            "junction_conflict_fwd_m": -0.4,
+            "junction_conflict_lat_m": 6.6,
+            "junction_conflict_speed_ms": 2.3,
+            "pred_t_coll_s": 0.33,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "front_gap": 59.9,
+            "front_speed": 4.9,
+            "closing": 0.0,
+            "t_coll": 0.33,
+            "conflict_type": "LVehicle",
+            "a_req": 0.0,
+            "can_left": false,
+            "can_right": false,
+            "in_curve": true,
+            "near_curve": true,
+            "junction_conflict": "LVehicle",
+            "action": [
+              0.0,
+              -0.9
+            ],
+            "reason": "预测 0.3s 内发生碰撞，制动"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": -0.37,
+              "lat": 6.56,
+              "speed": 2.33
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 2.15,
+              "lat": 9.81,
+              "speed": 2.16
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 13.56,
+              "lat": -10.36,
+              "speed": 5.43
+            },
+            {
+              "type": "XLVehicle",
+              "fwd": 22.03,
+              "lat": -7.2,
+              "speed": 4.82
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 32.38,
+              "lat": -15.38,
+              "speed": 4.08
+            }
+          ]
+        },
+        {
+          "step": 174,
+          "choice": "brake",
+          "conf": null,
+          "state": {
+            "speed_kmh": 0.0,
+            "steering": -0.201,
+            "lane_change_pending": false,
+            "pending_target_lane": null,
+            "lateral_offset_m": -0.07,
+            "lane_index": 1,
+            "lane_heading_err_deg": 1.2,
+            "lane_num": 3,
+            "lane_width_m": 3.5,
+            "target_lane_index": 1,
+            "front_gap_m": 61.3,
+            "front_speed_kmh": 16.2,
+            "front_closing_ms": 0.0,
+            "front_ttc_s": null,
+            "left_lane_free": false,
+            "right_lane_free": true,
+            "in_junction": true,
+            "junction_ahead": false,
+            "junction_distance_m": 0.0,
+            "junction_conflict_type": "LVehicle",
+            "junction_conflict_fwd_m": 0.4,
+            "junction_conflict_lat_m": 4.8,
+            "junction_conflict_speed_ms": 2.7,
+            "pred_t_coll_s": 0.03,
+            "pred_coll_type": "LVehicle"
+          },
+          "diag": {
+            "front_gap": 61.3,
+            "front_speed": 4.5,
+            "closing": 0.0,
+            "t_coll": 0.03,
+            "conflict_type": "LVehicle",
+            "a_req": 0.0,
+            "can_left": false,
+            "can_right": false,
+            "in_curve": true,
+            "near_curve": true,
+            "junction_conflict": "LVehicle",
+            "action": [
+              0.0,
+              -0.9
+            ],
+            "reason": "预测 0.0s 内发生碰撞，制动"
+          },
+          "near": [
+            {
+              "type": "LVehicle",
+              "fwd": 0.37,
+              "lat": 4.8,
+              "speed": 2.67
+            },
+            {
+              "type": "MVehicle",
+              "fwd": 2.89,
+              "lat": 7.61,
+              "speed": 2.88
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 15.25,
+              "lat": -11.5,
+              "speed": 6.02
+            },
+            {
+              "type": "XLVehicle",
+              "fwd": 23.5,
+              "lat": -8.0,
+              "speed": 5.0
+            },
+            {
+              "type": "LVehicle",
+              "fwd": 33.52,
+              "lat": -15.73,
+              "speed": 3.21
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

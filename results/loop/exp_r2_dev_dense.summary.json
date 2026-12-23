@@ -1,0 +1,15 @@
+{
+  "tag": "exp_r2_dev_dense",
+  "policy": "expert",
+  "checkpoint": null,
+  "scenario": "dev_dense",
+  "traffic": 0.5,
+  "max_steps": 300,
+  "n": 12,
+  "safe": 12,
+  "crashes": [],
+  "out_of_road": [],
+  "mean_dist_m": 99.9,
+  "elapsed_s": 338.2,
+  "failure_ctx": {}
+}
