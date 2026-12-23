@@ -40,7 +40,7 @@ SPEED_DELTA = {
 }
 MAX_CRUISE_SPEED = 8.5  # ~30 km/h
 CURVE_SPEED = 4.5  # ~16 km/h in junctions / curved lanes
-PRE_CURVE_DIST = 20.0  # start slowing this far before a curved segment
+PRE_CURVE_DIST = 32.0  # start slowing this far before a curved segment (cautious junction approach)
 MIN_CREEP_SPEED = 2.0  # nudge options need some speed to steer when stopped
 CHANGE_TIMEOUT_STEPS = 60
 CHANGE_MAX_LAT_SPEED = 1.3  # m/s lateral approach speed during a lane change
@@ -119,6 +119,9 @@ class LaneDriver:
         limit = self._speed_limit()
         target = v0 + SPEED_DELTA.get(choice, 0.0)
         if choice in ("nudge_left", "nudge_right"):
+            target = max(target, MIN_CREEP_SPEED)
+        elif self.change_target_idx is not None:
+            # A pending lane change must be executable from standstill too (creep while steering).
             target = max(target, MIN_CREEP_SPEED)
         target = min(target, limit)
         obs = info = None

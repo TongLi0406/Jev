@@ -1,0 +1,17 @@
+{
+  "tag": "exp_v13_s210",
+  "policy": "expert",
+  "checkpoint": null,
+  "scenario": "dev",
+  "traffic": 0.3,
+  "max_steps": 300,
+  "n": 1,
+  "safe": 0,
+  "crashes": [],
+  "out_of_road": [
+    210
+  ],
+  "mean_dist_m": 51.9,
+  "elapsed_s": 18.5,
+  "failure_ctx": {}
+}

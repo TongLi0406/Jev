@@ -1,0 +1,15 @@
+{
+  "tag": "exp_v12_s210d",
+  "policy": "expert",
+  "checkpoint": null,
+  "scenario": "dev_dense",
+  "traffic": 0.5,
+  "max_steps": 300,
+  "n": 1,
+  "safe": 1,
+  "crashes": [],
+  "out_of_road": [],
+  "mean_dist_m": 16.6,
+  "elapsed_s": 39.5,
+  "failure_ctx": {}
+}

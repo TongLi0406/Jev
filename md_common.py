@@ -77,6 +77,61 @@ def lane_geometry(env, pre_dist=20.0):
     return False, False
 
 
+def junction_info(env):
+    """Return (in_junction, junction_ahead, distance_to_junction_m).
+
+    junction_ahead is True while driving on a straight lane whose next reference
+    lane is curved (i.e. an intersection entry); distance is to the end of the
+    current straight lane (= junction entry).
+    """
+    from metadrive.component.lane.straight_lane import StraightLane
+
+    v = env.vehicle
+    lane = v.lane
+    if not isinstance(lane, StraightLane):
+        return True, False, 0.0
+    nxt = v.navigation.next_ref_lanes
+    ahead = bool(nxt) and any(not isinstance(l, StraightLane) for l in nxt)
+    if not ahead:
+        return False, False, None
+    long_lat = lane.local_coordinates(v.position)
+    return False, True, float(lane.length - long_lat[0])
+
+
+JUNCTION_ZONE_FWD_MIN = -4.0
+JUNCTION_ZONE_FWD_MAX = 55.0
+JUNCTION_ZONE_LAT = 20.0
+
+
+def is_junction_conflict(o):
+    """Moving cross/oncoming/turning vehicle that is heading across or toward ego's path."""
+    moving = abs(o["speed"]) > 0.5 or abs(o["vlat"]) > 0.5
+    if not moving:
+        return False
+    if o["speed"] > 0.8 and abs(o["vlat"]) < 0.6 and o["closing"] < 0.5:
+        return False  # normal same-direction flow
+    lat, vlat = o["lat"], o["vlat"]
+    lateral_toward = abs(vlat) > 0.6 and (lat * vlat < 0.0)
+    in_my_path = abs(lat) < 2.4 and o["speed"] < -0.5
+    in_my_lane = abs(lat) < 2.2 and o["closing"] > 0.3
+    return lateral_toward or in_my_path or in_my_lane
+
+
+def junction_conflict(objs):
+    """Nearest moving cross/turning vehicle inside the junction zone, or None."""
+    best = None
+    for o in objs:
+        if o["fwd"] < JUNCTION_ZONE_FWD_MIN or o["fwd"] > JUNCTION_ZONE_FWD_MAX:
+            continue
+        if abs(o["lat"]) > JUNCTION_ZONE_LAT:
+            continue
+        if not is_junction_conflict(o):
+            continue
+        if best is None or o["fwd"] < best["fwd"]:
+            best = o
+    return best
+
+
 HORIZON_S = 4.0
 MARGIN_LAT = 0.3
 MARGIN_LONG = 0.35
@@ -114,7 +169,7 @@ def scan_objects(env):
             continue
         rel = np.asarray(obj.position, dtype=float) - pos
         fwd, lat = _rotate_to_ego(rel, heading)
-        if fwd < -15 or fwd > 75 or abs(lat) > 12:
+        if fwd < -18 or fwd > 80 or abs(lat) > 18:
             continue
         raw_vel = getattr(obj, "velocity", None)
         if raw_vel is None:
@@ -230,6 +285,19 @@ def observe_surroundings(env, st):
     st["left_lane_free"] = lane_free(-1)
     st["right_lane_free"] = lane_free(1)
 
+    in_junction, junction_ahead, junction_dist = junction_info(env)
+    st["in_junction"] = in_junction
+    st["junction_ahead"] = junction_ahead
+    st["junction_distance_m"] = round(junction_dist, 1) if junction_dist is not None else None
+    jc = junction_conflict(scan_objects(env)) if (in_junction or junction_ahead) else None
+    if jc is not None:
+        st["junction_conflict_type"] = jc["type"]
+        st["junction_conflict_fwd_m"] = round(jc["fwd"], 1)
+        st["junction_conflict_lat_m"] = round(jc["lat"], 1)
+        st["junction_conflict_speed_ms"] = round(jc["speed"], 1)
+    else:
+        st["junction_conflict_type"] = None
+
     preds = []
     for o in objs:
         tc = predict_collision(o, off, lane_half, ego_len)
@@ -325,6 +393,18 @@ def state_to_text(st):
         parts.append("；".join(lane_bits) + "（有车指该车道前后 12~20 m 内有车）")
     if st.get("pred_t_coll_s") is not None:
         parts.append(f"碰撞预警：预计 {st['pred_t_coll_s']:.1f} s 后可能与{st.get('pred_coll_type', '障碍')}相撞")
+    if st.get("in_junction"):
+        parts.append("本车当前处于路口范围内")
+    elif st.get("junction_ahead"):
+        if st.get("junction_distance_m") is not None:
+            parts.append(f"前方 {st['junction_distance_m']:.1f} m 处为路口")
+        else:
+            parts.append("前方为路口")
+    if st.get("junction_conflict_type"):
+        parts.append(
+            f"路口区域内有运动车辆：{st['junction_conflict_type']} 位于前方 {st['junction_conflict_fwd_m']:.1f} m、"
+            f"横向 {st['junction_conflict_lat_m']:+.1f} m（正为左），速度 {st['junction_conflict_speed_ms']:.1f} m/s"
+        )
     return "；".join(parts) + "。"
 
 

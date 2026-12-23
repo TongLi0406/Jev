@@ -10,6 +10,8 @@ from md_common import (
     OPTION_MAP,
     ego_dims,
     extract_state,
+    junction_conflict,
+    junction_info,
     lane_geometry,
     obj_extents_ego,
     predict_collision,
@@ -57,8 +59,10 @@ def expert_choose(env, state=None):
     lane_half = lane_width / 2.0
     ego_len, _ = ego_dims(env)
     in_curve, near_curve = lane_geometry(env, pre_dist=30.0)
+    in_junction, junction_ahead, junction_dist = junction_info(env)
     changing = bool(st.get("lane_change_pending", False))
     objs = [o for o in scan_objects(env) if o["fwd"] >= -2.0]
+    jc = junction_conflict(objs) if (in_junction or junction_ahead) else None
 
     # 1) Predictive collision check against every nearby object.
     conflicts = []
@@ -125,6 +129,12 @@ def expert_choose(env, state=None):
     elif front is not None and front_speed < 3.0 and front_gap < 8.0 + speed_ms * 2.0 and (can_left or can_right):
         choice = pick_change()
         reason = "前方慢车，提前变道绕行"
+    elif ((not in_curve) and junction_ahead and junction_dist is not None and junction_dist <= 32.0
+          and jc is not None and lane_idx == 0 and not changing and abs(off) < 0.45):
+        # Leftmost lane borders oncoming/turning traffic cutting the corner: keep right inside
+        # the lane while approaching the junction (defensive keep-right, no lane change needed).
+        choice = "nudge_right"
+        reason = "路口对向/转弯车辆靠近左侧车道，向本车道右侧靠拢避让"
     elif front_gap < 4.0 + speed_ms * 0.6 or a_req > 1.0 or front_ttc < 3.5:
         choice = "coast"
         reason = "前车距离偏近，松油门滑行"
@@ -161,6 +171,7 @@ def expert_choose(env, state=None):
         "can_right": can_right,
         "in_curve": in_curve,
         "near_curve": near_curve,
+        "junction_conflict": None if jc is None else jc["type"],
         "action": OPTION_MAP[choice]["action"],
         "reason": reason,
     }
