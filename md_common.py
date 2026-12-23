@@ -32,7 +32,8 @@ OPTION_MAP = {
 }
 
 
-def make_env(seed=100, traffic=0.2, with_idm=True, num_scenarios=1):
+def make_env(seed=100, traffic=0.2, with_idm=True, num_scenarios=1, map_config=None, horizon=400,
+             crash_done=True):
     cfg = {
         "use_render": False,
         "image_observation": True,
@@ -45,8 +46,15 @@ def make_env(seed=100, traffic=0.2, with_idm=True, num_scenarios=1):
         "show_interface": False,
         "show_logo": False,
         "show_fps": False,
-        "horizon": 400,
+        "horizon": horizon,
     }
+    if map_config is not None:
+        cfg["map"] = map_config
+    if not crash_done:
+        # Long continuous driving: count collisions but keep the episode alive.
+        cfg["crash_vehicle_done"] = False
+        cfg["crash_object_done"] = False
+        cfg["crash_human_done"] = False
     if with_idm:
         cfg["agent_policy"] = IDMPolicy
     return MetaDriveEnv(cfg)
@@ -200,6 +208,59 @@ def obj_extents_ego(o):
     c = abs(math.cos(o["rel_heading"]))
     s = abs(math.sin(o["rel_heading"]))
     return 0.5 * (o["length"] * c + o["width"] * s), 0.5 * (o["length"] * s + o["width"] * c)
+
+
+def collision_partner(env, st=None, max_gap=4.0):
+    """Identify the vehicle that is in contact with ego and attribute the crash.
+
+    Returns None if no other vehicle is close enough. Attribution is geometric/kinematic:
+    ego-frame position + relative velocity of the nearest vehicle, classified into
+    rear-end by ego / rear-ended by other / side hit by other / stationary hit by other.
+    """
+    v = env.vehicle
+    ego_len, ego_w = ego_dims(env)
+    ego_speed = float(getattr(v, "speed", 0.0))
+    best, best_gap = None, 1e9
+    for o in scan_objects(env):
+        if not o["is_vehicle"]:
+            continue
+        hf, hl = obj_extents_ego(o)
+        gf = max(0.0, abs(o["fwd"]) - (ego_len / 2.0 + hf))
+        gl = max(0.0, abs(o["lat"]) - (ego_w / 2.0 + hl))
+        gap = math.hypot(gf, gl)
+        if gap < best_gap:
+            best_gap, best = gap, o
+    if best is None or best_gap > max_gap:
+        return None
+    dv_fwd = best["speed"] - ego_speed
+    dv_lat = best["vlat"]
+    other_speed = math.hypot(best["speed"], best["vlat"])
+    if ego_speed < 0.8 and other_speed >= 0.8:
+        kind, hit_by_other = "stationary_hit_by_other", True
+    elif best["fwd"] < -0.5 and dv_fwd > 0.8:
+        kind, hit_by_other = "rear_ended_by_other", True
+    elif abs(best["lat"]) > 1.2 and abs(dv_lat) > 0.6 and best["lat"] * dv_lat < 0.0:
+        kind, hit_by_other = "side_hit_by_other", True
+    elif best["fwd"] > 0.5 and dv_fwd < -0.5:
+        kind, hit_by_other = "rear_end_by_ego", False
+    else:
+        kind, hit_by_other = "other_vehicle_contact", False
+    return {
+        "kind": kind,
+        "hit_by_other": bool(hit_by_other),
+        "gap_m": round(float(best_gap), 2),
+        "partner_name": best["name"],
+        "partner_type": best["type"],
+        "partner_fwd_m": round(best["fwd"], 2),
+        "partner_lat_m": round(best["lat"], 2),
+        "partner_speed_ms": round(other_speed, 2),
+        "partner_vfwd_ms": round(best["speed"], 2),
+        "partner_vlat_ms": round(best["vlat"], 2),
+        "partner_rel_heading_deg": round(math.degrees(best["rel_heading"]), 1),
+        "ego_speed_ms": round(ego_speed, 2),
+        "dv_fwd_ms": round(dv_fwd, 2),
+        "dv_lat_ms": round(dv_lat, 2),
+    }
 
 
 def _time_in_range(a, rate, lo, hi, horizon):

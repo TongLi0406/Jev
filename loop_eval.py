@@ -17,7 +17,9 @@ from PIL import Image
 from jev_local import build_request, load_model
 from driver import LaneDriver
 from expert_policy import expert_choose, percieve
-from md_common import HOLD_STEPS, OPTIONS, extract_state, frame_from_obs, make_env, state_to_text
+from md_common import (
+    HOLD_STEPS, OPTIONS, collision_partner, extract_state, frame_from_obs, make_env, state_to_text,
+)
 from safety import apply_shield
 from scenarios import resolve
 
@@ -33,17 +35,26 @@ def _near_objects(env, k=5):
     ]
 
 
-def run_seed(policy, seed, traffic, max_steps, model=None, checkpoint=None, frames_dir=None, shield=False):
-    env = make_env(seed=seed, traffic=traffic, with_idm=False)
+def run_seed(policy, seed, traffic, max_steps, model=None, checkpoint=None, frames_dir=None, shield=False,
+             map_config=None, horizon=None, continuous=False):
+    env = make_env(
+        seed=seed, traffic=traffic, with_idm=False, map_config=map_config,
+        horizon=horizon if horizon is not None else max(400, max_steps + 100),
+        crash_done=not continuous,
+    )
     obs, _ = env.reset()
     drv = LaneDriver(env)
     p0 = np.asarray(env.vehicle.position, dtype=float).copy()
+    prev_pos = p0.copy()
+    path_m = 0.0
     choices = Counter()
     lat = []
     done = False
     info = {}
     history = []
     shield_overrides = 0
+    collision_events = []
+    end_reason = "horizon"
     step = 0
     try:
         while step < max_steps:
@@ -78,28 +89,65 @@ def run_seed(policy, seed, traffic, max_steps, model=None, checkpoint=None, fram
             history = history[-6:]
             obs, terminated, truncated, info = drv.step_option(choice)
             step += HOLD_STEPS
+            cur_pos = np.asarray(env.vehicle.position, dtype=float)
+            path_m += float(np.linalg.norm(cur_pos - prev_pos))
+            prev_pos = cur_pos
+            if continuous and (info.get("crash") or info.get("crash_vehicle") or info.get("crash_object")):
+                partner = collision_partner(env)
+                collision_events.append({
+                    "step": step, "t_s": round(step / 10.0, 2),
+                    "flags": {k: bool(info.get(k)) for k in CRASH_KEYS},
+                    "partner": partner,
+                    "hit_by_other": bool(partner and partner.get("hit_by_other")),
+                    "choice": history[-1]["choice"] if history else None,
+                })
+                # MetaDrive crash flags are sticky; clear them so later contacts are separate events.
+                try:
+                    env.vehicle.crash_vehicle = False
+                    env.vehicle.crash_object = False
+                    env.vehicle.crash_building = False
+                    env.vehicle.crash_human = False
+                except Exception:  # noqa: BLE001
+                    pass
             if terminated or truncated:
                 done = True
+                if info.get("out_of_road"):
+                    end_reason = "out_of_road"
+                elif info.get("arrive_dest"):
+                    end_reason = "arrive_dest"
+                else:
+                    end_reason = "terminated"
                 break
         dist = float(np.linalg.norm(np.asarray(env.vehicle.position) - p0))
         flags = {k: bool(info.get(k)) for k in CRASH_KEYS}
         final_st = extract_state(env)
         crash_ctx = None
-        if flags.get("crash"):
+        if flags.get("crash") or collision_events:
+            partner = collision_partner(env, final_st)
             crash_ctx = {
                 "step": step, "state": final_st, "near": _near_objects(env, 6),
                 "final_choice": history[-1]["choice"] if history else None,
                 "recent": history,
+                "partner": partner,
+                "hit_by_other": bool(partner and partner["hit_by_other"]),
+                "collisions": collision_events,
             }
+        if continuous:
+            crashed = len(collision_events) > 0
+            flags["crash"] = crashed
+            flags["crash_vehicle"] = any(ev["flags"].get("crash_vehicle") for ev in collision_events)
+            flags["crash_object"] = any(ev["flags"].get("crash_object") for ev in collision_events)
         rec = {
             "seed": seed, "policy": policy, "checkpoint": checkpoint, "traffic": traffic,
-            "decisions": sum(choices.values()), "steps": step, "done": done,
-            "dist_m": round(dist, 1), **flags,
+            "decisions": sum(choices.values()), "steps": step, "done": done, "end_reason": end_reason,
+            "dist_m": round(dist, 1), "path_m": round(path_m, 1), **flags,
             "safe": not (flags["crash"] or flags["out_of_road"]),
             "shield": shield, "shield_overrides": shield_overrides,
             "choices": dict(choices),
             "latency_ms_median": round(float(np.median(lat)), 1) if lat else None,
             "crash_ctx": crash_ctx,
+            "collision_events": collision_events,
+            "hit_by_other": sum(1 for ev in collision_events if ev["hit_by_other"]),
         }
         return rec
     finally:
@@ -134,7 +182,10 @@ def main():
     t0 = time.time()
     for seed in cfg["seeds"]:
         ckpt = args.checkpoint if args.policy == "jev" else None
-        rec = run_seed(args.policy, seed, cfg["traffic"], cfg["max_steps"], model, ckpt, frames_dir, args.shield)
+        rec = run_seed(
+            args.policy, seed, cfg["traffic"], cfg["max_steps"], model, ckpt, frames_dir, args.shield,
+            map_config=cfg.get("map"), horizon=cfg.get("horizon"), continuous=bool(cfg.get("continuous")),
+        )
         rec["scenario"] = args.scenario
         rows.append(rec)
         print(json.dumps({k: v for k, v in rec.items() if k != "crash_ctx"}, ensure_ascii=False), flush=True)
@@ -147,8 +198,12 @@ def main():
         "scenario": args.scenario, "traffic": cfg["traffic"], "max_steps": cfg["max_steps"],
         "n": len(rows), "safe": safe, "crashes": crashed, "out_of_road": oor,
         "mean_dist_m": round(float(np.mean([r["dist_m"] for r in rows])), 1) if rows else 0.0,
+        "mean_path_m": round(float(np.mean([r["path_m"] for r in rows])), 1) if rows else 0.0,
+        "hit_by_other": sum(int(r.get("hit_by_other", 0)) for r in rows),
+        "collision_events": sum(len(r.get("collision_events", [])) for r in rows),
+        "duration_s": round(float(np.mean([r["steps"] / 10.0 for r in rows])), 1) if rows else 0.0,
         "elapsed_s": round(time.time() - t0, 1),
-        "failure_ctx": {str(r["seed"]): r["crash_ctx"] for r in rows if r["crash"]},
+        "failure_ctx": {str(r["seed"]): r["crash_ctx"] for r in rows if r.get("crash_ctx")},
     }
     with open(os.path.join(args.out, tag + ".jsonl"), "w", encoding="utf-8") as f:
         for r in rows:

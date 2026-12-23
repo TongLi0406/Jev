@@ -2,16 +2,43 @@
 
 Every stage (expert self-check, data collection, closed-loop eval, final test) refers to
 scenarios by name so that seeds/traffic/max_steps stay consistent across scripts.
+
+MetaDrive block IDs used here: S straight, C curve, X intersection, T T-junction,
+O roundabout. A string of block IDs is a continuous road sequence.
 """
 
 DEV_SEEDS = list(range(200, 212))
 TEST_SEEDS = list(range(300, 320))
+
+# ---------------------------------------------------------------------------
+# Approximate "Anting corridor" route (TOPOLOGY APPROXIMATION, not GIS data).
+# Based on the main road structure around Anting / Jiading (Shanghai):
+#   Moyu Rd -> Changji Rd junction -> Cao'an Hwy (G312) long straight ->
+#   Moyu South Rd curve -> Boyuan Rd T-junction -> roundabout -> Xinyuan Rd cross.
+# Even-length cycle repeated to form a long continuous drive.
+ANTING_BASE = "SSSSSSSSCSSSSSXSSSTSSSSSS"
+# Long corridor: mostly straight cruising blocks with sparse curves / intersections.
+# 270 blocks x ~64 m ~= 17 km, enough for ~1 hour at ~4.5-5 m/s average speed.
+ANTING_LONG = ("SSSSSSSSSSSSSSSCSSSSSSSSSSSSSX" * 9)
+
+LONG_1H_STEPS = 36000  # 3600 s sim at 0.1 s per env step
+LONG_HORIZON = 100000
 
 SCENARIOS = {
     "dev": {"seeds": DEV_SEEDS, "traffic": 0.3, "max_steps": 300},
     "dev_dense": {"seeds": DEV_SEEDS, "traffic": 0.5, "max_steps": 300},
     "test": {"seeds": TEST_SEEDS, "traffic": 0.3, "max_steps": 300},
     "test_dense": {"seeds": TEST_SEEDS, "traffic": 0.5, "max_steps": 300},
+    # Long continuous driving (single episode, collisions are counted but do not end the episode)
+    "anting_smoke": {"seeds": [400, 401], "traffic": 0.3, "max_steps": 300, "map": ANTING_BASE},
+    "anting_1h": {
+        "seeds": [400], "traffic": 0.3, "max_steps": LONG_1H_STEPS,
+        "map": ANTING_LONG, "horizon": LONG_HORIZON, "continuous": True,
+    },
+    "anting_1h_dense": {
+        "seeds": [400], "traffic": 0.5, "max_steps": LONG_1H_STEPS,
+        "map": ANTING_LONG, "horizon": LONG_HORIZON, "continuous": True,
+    },
 }
 
 
