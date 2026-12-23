@@ -17,9 +17,11 @@ TEST_SEEDS = list(range(300, 320))
 #   Moyu South Rd curve -> Boyuan Rd T-junction -> roundabout -> Xinyuan Rd cross.
 # Even-length cycle repeated to form a long continuous drive.
 ANTING_BASE = "SSSSSSSSCSSSSSXSSSTSSSSSS"
-# Long corridor: mostly straight cruising blocks with sparse curves / intersections.
-# 270 blocks x ~64 m ~= 17 km, enough for ~1 hour at ~4.5-5 m/s average speed.
-ANTING_LONG = ("SSSSSSSSSSSSSSSCSSSSSSSSSSSSSX" * 9)
+# Long corridor: straight cruising blocks with sparse junctions.
+# 248 blocks -> ~14.9 km route; at the ~4 m/s average closed-loop speed this lasts ~1 hour.
+# (Generation cost grows sharply with dense complex blocks: 248 blocks ~ 27 s; >300 blocks or
+#  many T/O/roundabout blocks can take minutes, so keep the long corridor mostly straight.)
+ANTING_LONG = ("SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSX" * 8)
 
 LONG_1H_STEPS = 36000  # 3600 s sim at 0.1 s per env step
 LONG_HORIZON = 100000
