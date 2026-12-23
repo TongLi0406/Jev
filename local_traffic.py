@@ -21,7 +21,16 @@ class LocalTraffic:
         self.ahead_max = ahead_max
         self.behind_keep = behind_keep
         self.max_ahead = max_ahead
-        self.rng = np.random.RandomState(1234 + int(env.engine.global_seed))
+        seed = getattr(env.engine, "global_seed", env.engine.global_config.get("start_seed", 0))
+        self.rng = np.random.RandomState(1234 + int(seed))
+        # Explicit destination avoids MetaDrive's auto_assign_task mutating cached socket lists
+        # (ValueError: list.remove(x) not in list) when many traffic vehicles are spawned.
+        self.dest = None
+        try:
+            socks = env.current_map.blocks[-1].get_socket_list()
+            self.dest = socks[0].positive_road.end_node
+        except Exception:  # noqa: BLE001
+            self.dest = None
         # drop the pre-created global traffic population and stop block-trigger spawning
         self.tm.block_triggered_vehicles = []
         for name, obj in list(env.engine.get_objects().items()):
@@ -38,6 +47,8 @@ class LocalTraffic:
     def _spawn_on(self, lane, longitude):
         vtype = self.tm.random_vehicle_type()
         cfg = {"spawn_lane_index": lane.index, "spawn_longitude": float(longitude)}
+        if self.dest is not None:
+            cfg["destination"] = self.dest
         cfg.update(self.env.engine.global_config["traffic_vehicle_config"])
         v = self.tm.spawn_object(vtype, vehicle_config=cfg)
         self.tm.add_policy(v.id, IDMPolicy, v, self.tm.generate_seed())
@@ -76,7 +87,10 @@ class LocalTraffic:
                     continue
                 if any(np.linalg.norm(pos - p) < 20.0 for p in positions):
                     continue
-                self._spawn_on(lane, lon)
+                try:
+                    self._spawn_on(lane, lon)
+                except Exception:  # noqa: BLE001
+                    continue
                 positions.append(pos)
                 spawned += 1
                 break
