@@ -1,0 +1,15 @@
+{
+  "tag": "v5_dev",
+  "policy": "jev",
+  "checkpoint": "runs/drive_sft_v4",
+  "scenario": "dev",
+  "traffic": 0.3,
+  "max_steps": 300,
+  "n": 12,
+  "safe": 12,
+  "crashes": [],
+  "out_of_road": [],
+  "mean_dist_m": 117.3,
+  "elapsed_s": 911.3,
+  "failure_ctx": {}
+}

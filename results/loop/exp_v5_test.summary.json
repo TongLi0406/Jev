@@ -1,0 +1,15 @@
+{
+  "tag": "exp_v5_test",
+  "policy": "expert",
+  "checkpoint": null,
+  "scenario": "test",
+  "traffic": 0.3,
+  "max_steps": 300,
+  "n": 20,
+  "safe": 20,
+  "crashes": [],
+  "out_of_road": [],
+  "mean_dist_m": 119.7,
+  "elapsed_s": 668.3,
+  "failure_ctx": {}
+}

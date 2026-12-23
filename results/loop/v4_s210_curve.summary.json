@@ -1,0 +1,15 @@
+{
+  "tag": "v4_s210_curve",
+  "policy": "jev",
+  "checkpoint": "runs/drive_sft_v4",
+  "scenario": "dev",
+  "traffic": 0.3,
+  "max_steps": 300,
+  "n": 1,
+  "safe": 1,
+  "crashes": [],
+  "out_of_road": [],
+  "mean_dist_m": 101.9,
+  "elapsed_s": 78.0,
+  "failure_ctx": {}
+}

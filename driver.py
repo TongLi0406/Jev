@@ -84,6 +84,10 @@ class LaneDriver:
     def steering(self, choice):
         v = self.env.vehicle
         base = self._base_target_lane()
+        if lane_geometry(self.env, pre_dist=0.0)[0] and getattr(v, "lane", None) is not None:
+            # Inside a junction/curve follow the lane the vehicle is actually on, so a lane
+            # change (or drift) there still tracks a valid curve instead of the stale route lane.
+            base = v.lane
         delta = LANE_CHANGE_DELTA.get(choice, 0)
         if delta:
             self.change_target_idx = int(base.index[-1]) + delta
