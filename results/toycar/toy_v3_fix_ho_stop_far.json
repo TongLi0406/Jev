@@ -1,0 +1,31 @@
+{
+  "scene": "ho_stop_far",
+  "policy": "jev",
+  "tag": "toy_v3_fix",
+  "seed": 0,
+  "end_reason": "stopped_before_obstacle",
+  "safe": true,
+  "decisions": 41,
+  "time_s": 12.3,
+  "dist_s_m": 2.02,
+  "path_m": 2.52,
+  "max_abs_lat_m": 0.0,
+  "mean_abs_lat_m": 0.0,
+  "final_lat_m": 0.0,
+  "min_obstacle_gap_m": 0.501,
+  "final_obstacle_gap_m": 0.5046,
+  "max_speed_mps": 0.1988,
+  "collisions": 0,
+  "first_collision_t": null,
+  "out_of_road_t": null,
+  "max_peak_current_A": 0.222,
+  "max_servo_force_Nm": 0.004,
+  "choices": {
+    "accelerate": 1,
+    "keep_lane": 38,
+    "brake": 2
+  },
+  "latency_ms_median": 500.8,
+  "elapsed_s": 24.3,
+  "frames": 42
+}

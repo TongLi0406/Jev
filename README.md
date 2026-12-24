@@ -28,6 +28,8 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
     - `toy_v2`：状态文本加入障碍横向偏差、扩充绕行/刹停数据与更早绕行；仍停在偏移障碍前（10/13 严格口径，另 1 个停稳于 1.0 m 被旧阈值判远停）。
     - **`toy_v3`（DAgger 修正 + 加速选项 0.90→0.75 消除加速/滑行极限环）：13/13 全安全，0 碰撞 0 出界**；
       偏移障碍均绕行通过（最小间隙 0.176–0.186 m），中央障碍均停稳（间隙 0.49–0.52 m），直角弯最大横偏 ≤0.144 m。
+    - **`toy_v3_fix`（修复 90° 弯视觉/执行器两个缺陷后未重训复测）：仍 13/13 全安全 0 碰撞 0 出界**；
+      弯中相机不再偏移（云台漂移 ≤1.6°），`turn90_left/right` 改为选择内侧 nudge（68/70 次）、26.5/26.3 s 到达、最大横偏 0.140 m。
 
 ## 目录
 
@@ -93,10 +95,11 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
 | Jev v4 零样本 | straight / obstacle_stop | 直线到达（全 accelerate）；遇障碍在起点连选 brake 停住（gap 1.93 m，域差异） |
 | `runs/drive_toy_v1`（13 场景） | 7 标准 + 6 留出 | **0 碰撞 0 出界，11/13 安全**；`obstacle_stop` 及 2 个停障变体均停稳（gap 0.64–0.75 m）；弯道/偏置场景均到达；**失败：`obstacle_pass`、`ho_pass_off` 超时**（在偏移障碍前停住，未选 nudge 绕行） |
 | `runs/drive_toy_v2`（13 场景） | 7 标准 + 6 留出 | **0 碰撞 0 出界**；10/13 安全（旧 0.80 m 停稳阈值下 `obstacle_stop` gap 1.0 m 被记 `stalled_far`，实际停稳）；`obstacle_pass`、`ho_pass_off` 仍在障碍前停住超时（gap 0.49–0.56 m） |
-| **`runs/drive_toy_v3`（13 场景）** | 7 标准 + 6 留出 | **13/13 全安全，0 碰撞 0 出界**；`obstacle_stop`/`ho_stop_far`/`ho_stop_near` 停稳（gap 0.49–0.52 m）；`obstacle_pass`/`ho_pass_off` 绕行到达（min gap 0.186/0.176 m，max |lat| 0.111 m）；直线/偏置/云台场景到达（straight 28.5 s 无极限环）；直角弯左右及留出变体全部到达（max |lat| ≤0.144 m） |
+| **`runs/drive_toy_v3`（13 场景，修复后 `toy_v3_fix`）** | 7 标准 + 6 留出 | **13/13 全安全，0 碰撞 0 出界**；`obstacle_stop`/`ho_stop_far`/`ho_stop_near` 停稳（gap 0.49–0.52 m）；`obstacle_pass`/`ho_pass_off` 绕行到达（min gap 0.185/0.176 m，max |lat| 0.111 m）；直线/偏置/云台场景到达（straight 28.5 s 无极限环）；直角弯左右及留出变体全部到达（max |lat| ≤0.140 m），弯中相机对齐车道（云台漂移 ≤1.6°） |
 
 v1/v2/v3 评测产物：`results/toycar/toy_v{1,2,3}_eval*.summary.json`、逐场景 json/jsonl、`results/toycar/_frames_toy_v{1,2,3}_eval*`、
-`results/toycar/toy_v{1,2,3}_eval*.mp4`；专家基线见 `expert_v1.summary.json`、`optexpert_v2.summary.json`、`optexpert_ho_v1.summary.json`。
+`results/toycar/toy_v{1,2,3}_eval*.mp4`；v3 修复云台/转向后复测见 `results/toycar/toy_v3_fix*.{summary.json,json,jsonl,mp4}` 与 `_frames_toy_v3_fix_*`
+（修复前的 `toy_v3_eval*` 为旧环境记录，转弯帧存在云台漂移缺陷）；专家基线见 `expert_v1.summary.json`、`optexpert_v2.summary.json`、`optexpert_ho_v1.summary.json`、`optfix_turn.summary.json`。
 
 ### 迭代记录
 
@@ -111,6 +114,18 @@ v1/v2/v3 评测产物：`results/toycar/toy_v{1,2,3}_eval*.summary.json`、逐�
      `nudge_left` 加入数据，配平子集 800 + DAgger 480 = 1280（160 步）；
   2) `accelerate` 油门 0.90 → 0.75（稳态 ≈0.19 m/s，贴合巡航目标，消除极限环）。
   val acc 0.887 → 0.880（分布内持平），闭环 13/13 全安全，偏移障碍可绕行、中央障碍可停稳、弯道/偏置/云台均到达。
+- `toy_v3_fix`（修复「90° 转弯画面明显不对」，环境/执行器修复，未重训模型）：
+  1) **云台速度环数值不稳定**：`step()` 每 5 ms 才刷新一次力矩并保持 25 个物理步，而云台转动惯量仅约 8.4e-6 kg·m²，
+     `kp·dt/I ≈ 0.95`，导致电机/云台力矩自激振荡（`pan_w` 在 ±82 rad/s 间翻转），转弯时相机相对车身漂移 30–77°，
+     画面里像在盯着草地开。改为**每个物理步（0.2 ms）刷新电机/云台力矩**后，云台漂移 ≤1.6°。
+  2) **车道保持曲率盲区**：`ToyOptionDriver.steer_for` 原用「直道近似」`atan2(lat-lat_target, L) - heading_err`，
+     漏掉弯道弦向的 `L/(2R)` 项，弯中车头滞后车道切线约 18–22°（视觉上像开向路外）；改为世界坐标精确纯追踪
+     （`route.point(s+L, lat_target)` + `atan2`，增益 2.6）。
+  3) 修复后未重训直接复测 v3：13/13 安全 0 碰撞 0 出界，`turn90_left/right` 分别选 `nudge_left` 68 次 / `nudge_right` 70 次
+     （修复前多为反向偏置），26.5/26.3 s 到达，最大横偏 0.140 m；视频见 `results/toycar/toy_v3_fix_turn90_left.mp4`。
+  4) 附带发现（未改动物理模型）：Rev v5 XML 中前底板 `plate_f2`（y±55 mm）与轮胎在转向 >约 19° 时发生自接触/干涉
+     （简化盒体未建模打印件的轮罩切角），会限制实际满舵角度并引入轻微接触抖动；R=1.0 m 直角弯只需约 9° 转向故不受影响，
+     若后续做最小半径/原地转向测试建议给底板加切角或更新 XML 几何。
 
 ### 与实车的差距（诚实声明）
 
@@ -166,4 +181,4 @@ $env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_toy_v3.
 - `v3`：v4 模型 + 训练配置（含路口内禁止变道的驱动限制）
 - `v4`：回退路口内禁止变道（会修复 0.3 出界但导致 dense 210 碰撞）；保留 v4 模型结果
 - `v5`：真实转弯改道跟随当前弯道 + 弯道禁/停变道修复；OSM 真实路线（`anting_osm_smoke` / `anting_osm_1h`）
-- `v6`：实物尺度 MuJoCo 小车闭环（环境/选项接口/采集/评测/视频）+ `drive_toy_v1`（0 碰撞 11/13 安全）→ `drive_toy_v2`（障碍横向偏差文本 + 更多绕行/停障数据）→ `drive_toy_v3`（DAgger 修正 + accelerate 0.75）：**13/13 全安全，0 碰撞 0 出界**
+- `v6`：实物尺度 MuJoCo 小车闭环（环境/选项接口/采集/评测/视频）+ `drive_toy_v1`（0 碰撞 11/13 安全）→ `drive_toy_v2`（障碍横向偏差文本 + 更多绕行/停障数据）→ `drive_toy_v3`（DAgger 修正 + accelerate 0.75）：**13/13 全安全，0 碰撞 0 出界**；修正云台速度环刷新频率与弯道纯追踪后复测 `toy_v3_fix` 仍 13/13

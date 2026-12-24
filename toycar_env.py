@@ -580,22 +580,21 @@ class ToycarEnv:
         throttle = float(np.clip(throttle, -1.0, 1.0))
         pan = float(np.clip(pan, -1.0, 1.0))
         sc = self.scene
-        n_inner = 20
-        sub = self.STEP_DT / n_inner
-        n_phys = int(round(sub / self.dt))
+        n_steps = int(round(self.STEP_DT / self.dt))
         max_dcur = 0.0
         max_servo = 0.0
         tau_last = 0.0
-        for _ in range(n_inner):
+        lim = 3.0 * self.dt
+        # control torques must be refreshed every physics step: the pan turntable inertia is
+        # only ~8e-6 kg m^2, so holding a torque over a 5 ms chunk makes the speed loop unstable
+        for _ in range(n_steps):
             # throttle soft-start / current-safe ramp (TB6612 firmware guard)
             du = throttle - self.u_ramp
-            lim = 3.0 * sub
             self.u_ramp += float(np.clip(du, -lim, lim))
             tau, _ = self._apply(steer, self.u_ramp, pan)
             tau_last = tau
-            for _ in range(n_phys):
-                mujoco.mj_step(self.m, self.d)
-                self.time += self.dt
+            mujoco.mj_step(self.m, self.d)
+            self.time += self.dt
             max_dcur = max(max_dcur, motor_current(tau))
             max_servo = max(max_servo, abs(float(self.d.actuator_force[self.ACT_L])),
                             abs(float(self.d.actuator_force[self.ACT_R])))
@@ -749,8 +748,13 @@ class ToyOptionDriver:
         lat_target = OPT_BIAS.get(choice, 0.0)
         v = max(float(st["v"]), 0.0)
         L = min(0.55, max(0.32, 0.32 + 0.35 * v))
-        alpha = math.atan2(float(st["lat"]) - lat_target, L) - float(st["heading_err"])
-        return float(np.clip(2.4 * alpha, -1.0, 1.0))
+        # exact pure pursuit toward the world-frame lookahead point (includes road curvature;
+        # the straight-line lane-frame approximation systematically under-steered in corners)
+        route = self.env.route
+        s_t = min(float(st["s"]) + L, route.length - 0.02)
+        tx, ty = route.point(s_t, lat_target)
+        alpha = wrap_pi(math.atan2(ty - float(st["y"]), tx - float(st["x"])) - float(st["yaw"]))
+        return float(np.clip(2.6 * alpha, -1.0, 1.0))
 
     def throttle_for(self, st, choice):
         if choice == "brake" and float(st["v"]) <= 0.015:
