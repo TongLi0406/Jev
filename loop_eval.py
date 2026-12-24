@@ -45,6 +45,8 @@ def run_seed(policy, seed, traffic, max_steps, model=None, checkpoint=None, fram
     )
     obs, _ = env.reset()
     traffic_mgr = LocalTraffic(env, target=int(round(6 + traffic * 30))) if local_traffic else None
+    terrain = env.engine.terrain if map_config is not None else None
+    terrain_center = np.array([0.0, 0.0])
     drv = LaneDriver(env, max_cruise=speed_limit)
     p0 = np.asarray(env.vehicle.position, dtype=float).copy()
     prev_pos = p0.copy()
@@ -62,14 +64,15 @@ def run_seed(policy, seed, traffic, max_steps, model=None, checkpoint=None, fram
         while step < max_steps:
             st = extract_state(env, drv)
             text = state_to_text(st)
+            frame_path = None
+            if policy != "expert" or continuous:
+                frame_path = os.path.join(frames_dir, f"s{seed}_t{step:04d}.jpg")
+                Image.fromarray(frame_from_obs(obs)).save(frame_path, quality=92)
             if policy == "expert":
                 choice, diag = expert_choose(env, st)
                 conf = None
             else:
-                frame = frame_from_obs(obs)
-                fpath = os.path.join(frames_dir, f"s{seed}_t{step:04d}.jpg")
-                Image.fromarray(frame).save(fpath, quality=92)
-                req = build_request(text, fpath, OPTION_PAIRS)
+                req = build_request(text, frame_path, OPTION_PAIRS)
                 t = time.time()
                 res = model(req)
                 ans = res["answers"]["action"]
@@ -92,6 +95,19 @@ def run_seed(policy, seed, traffic, max_steps, model=None, checkpoint=None, fram
             obs, terminated, truncated, info = drv.step_option(choice)
             if traffic_mgr is not None:
                 traffic_mgr.step()
+            if terrain is not None:
+                # Keep MetaDrive's finite terrain window centered near ego on long routes, so road
+                # texture / lane markings stay rendered instead of dropping beyond +/-1024 m.
+                pos2 = np.asarray(env.vehicle.position, dtype=float)[:2]
+                if np.linalg.norm(pos2 - terrain_center) > 650.0:
+                    try:
+                        terrain.reset([float(pos2[0]), float(pos2[1])])
+                        sky = getattr(env.engine, "sky_box", None)
+                        if sky is not None:
+                            sky.set_position([float(pos2[0]), float(pos2[1])])
+                    except Exception:  # noqa: BLE001
+                        pass
+                    terrain_center = pos2.copy()
             step += HOLD_STEPS
             cur_pos = np.asarray(env.vehicle.position, dtype=float)
             path_m += float(np.linalg.norm(cur_pos - prev_pos))

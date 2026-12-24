@@ -5,6 +5,7 @@ import os
 import numpy as np
 from metadrive import MetaDriveEnv
 from metadrive.component.sensors.rgb_camera import RGBCamera
+from metadrive.constants import TerrainProperty
 from metadrive.policy.idm_policy import IDMPolicy
 
 IMG_W, IMG_H = 640, 360
@@ -57,7 +58,23 @@ def make_env(seed=100, traffic=0.2, with_idm=True, num_scenarios=1, map_config=N
         cfg["crash_human_done"] = False
     if with_idm:
         cfg["agent_policy"] = IDMPolicy
-    return MetaDriveEnv(cfg)
+    env = MetaDriveEnv(cfg)
+    if map_config is not None:
+        # MetaDrive clips lane lines / sidewalks to a terrain region centered at (0, 0) with side
+        # map_region_size (default 2048 -> only +/-1024 m). Long routes extend far beyond that, so
+        # road geometry simply disappears after ~1 km. Terrain geometry is already built with the
+        # configured size; expand the clipping region for the road construction done in reset().
+        n_blocks = int(map_config) if isinstance(map_config, int) else len(str(map_config))
+        route_est = max(1, n_blocks) * 70.0
+        size = 2048
+        while size < route_est * 2.0 + 256.0:
+            size *= 2
+        # Engine + terrain are created lazily on first reset using the configured 2048 terrain
+        # size; initialize the engine first, then expand the clipping region used when the road
+        # map is constructed during reset().
+        env.lazy_init()
+        TerrainProperty.map_region_size = size
+    return env
 
 
 def _angle_wrap(rad):
