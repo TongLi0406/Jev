@@ -1,0 +1,31 @@
+{
+  "scene": "obstacle_pass",
+  "policy": "jev",
+  "tag": "jev_v3_priv",
+  "seed": 0,
+  "end_reason": "arrive_dest",
+  "safe": true,
+  "decisions": 103,
+  "time_s": 30.8,
+  "dist_s_m": 4.907,
+  "path_m": 5.41,
+  "max_abs_lat_m": 0.1106,
+  "mean_abs_lat_m": 0.0846,
+  "final_lat_m": -0.11,
+  "min_obstacle_gap_m": 0.185,
+  "final_obstacle_gap_m": null,
+  "max_speed_mps": 0.1988,
+  "collisions": 0,
+  "first_collision_t": null,
+  "out_of_road_t": null,
+  "max_peak_current_A": 0.548,
+  "max_servo_force_Nm": 0.15,
+  "choices": {
+    "accelerate": 1,
+    "keep_lane": 14,
+    "nudge_left": 88
+  },
+  "latency_ms_median": 323.8,
+  "elapsed_s": 42.4,
+  "frames": 104
+}

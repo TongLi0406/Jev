@@ -1,0 +1,19 @@
+{
+  "tag": "osm_1h_jev_fix",
+  "policy": "jev",
+  "checkpoint": "runs/drive_sft_v4",
+  "scenario": "anting_osm_1h",
+  "traffic": 0.3,
+  "max_steps": 36000,
+  "n": 1,
+  "safe": 1,
+  "crashes": [],
+  "out_of_road": [],
+  "mean_dist_m": 4284.9,
+  "mean_path_m": 7411.5,
+  "hit_by_other": 0,
+  "collision_events": 0,
+  "duration_s": 3510.0,
+  "elapsed_s": 5471.4,
+  "failure_ctx": {}
+}

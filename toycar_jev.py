@@ -9,6 +9,7 @@ Python 3.14 (mujoco) and talks JSON lines over stdin/stdout.
 """
 import argparse
 import json
+import math
 import os
 import subprocess
 import time
@@ -79,7 +80,7 @@ class ToyServer:
 
 def run_episode(server, scene, policy, model=None, out_dir="results/toycar", tag="run",
                 frames=True, max_time=None, seed=0, max_decisions=1400, fovy=48.0, cam_pitch=0.10,
-                over=None, label=None):
+                over=None, label=None, percept=False, pan_gain=0.97):
     ep_name = label or scene
     ep_tag = f"{tag}_{ep_name}"
     frames_dir = os.path.join(out_dir, "_frames_" + ep_tag)
@@ -89,10 +90,25 @@ def run_episode(server, scene, policy, model=None, out_dir="results/toycar", tag
     resp = server.call({
         "cmd": "reset", "scene": scene, "over": over, "render": bool(frames), "fovy": fovy,
         "cam_pitch": cam_pitch, "seed": seed, "frame": frame_path,
+        "percept": bool(percept), "pan_gain": pan_gain,
     })
     st = resp["state"]
     info = resp["info"]
     text = resp["state_text"]
+    est = resp.get("est")
+    est_err = {"lat": [], "heading_deg": [], "v": [], "gap": [], "obs_lat": [], "pan": []}
+
+    def _log_est(est_d, st_d, info_d):
+        if est_d is None:
+            return
+        est_err["lat"].append(abs(est_d["lat"] - st_d["lat"]))
+        est_err["heading_deg"].append(abs(math.degrees(est_d["heading_err"] - st_d["heading_err"])))
+        est_err["v"].append(abs(est_d["v"] - st_d["v"]))
+        est_err["pan"].append(abs(est_d["pan_rad"] - st_d["pan_rad"]))
+        if est_d.get("obstacle_gap_m") is not None and info_d.get("obstacle_gap_m") is not None:
+            est_err["gap"].append(abs(est_d["obstacle_gap_m"] - info_d["obstacle_gap_m"]))
+        if est_d.get("obstacle_lat_m") is not None and info_d.get("obstacle_lat_m") is not None:
+            est_err["obs_lat"].append(abs(est_d["obstacle_lat_m"] - info_d["obstacle_lat_m"]))
     goal_s = resp.get("goal_s")
     oracle = resp.get("oracle")
     scene_max_time = resp.get("max_time")
@@ -116,7 +132,7 @@ def run_episode(server, scene, policy, model=None, out_dir="results/toycar", tag
     stopped_for = 0.0
     end_reason = "timeout"
     dec = 0
-    pan = 0.0
+    pan = float(resp.get("pan_speed", 0.0))
 
     while dec < max_decisions:
         if policy == "jev":
@@ -131,6 +147,9 @@ def run_episode(server, scene, policy, model=None, out_dir="results/toycar", tag
             choice, conf = None, None
         gap = info.get("obstacle_gap_m")
         st_pre, text_pre = dict(st), text
+        est_pre = dict(est) if est else None
+        if est_pre is not None:
+            _log_est(est_pre, st_pre, info)
         if choice is not None:
             choices[choice] += 1
         if gap is not None:
@@ -150,14 +169,18 @@ def run_episode(server, scene, policy, model=None, out_dir="results/toycar", tag
         st = resp["state"]
         info = resp["info"]
         text = resp["state_text"]
+        est = resp.get("est")
         if policy != "jev":
             choice = resp.get("choice")
             choices[choice] += 1
-        trace.append({
+        tr_row = {
             "decision": dec, "t": st_pre["t"], "s": st_pre["s"], "lat": st_pre["lat"],
             "heading_err": st_pre["heading_err"], "v": st_pre["v"], "gap": gap,
             "state_text": text_pre, "choice": choice, "conf": conf,
-        })
+        }
+        if est_pre is not None:
+            tr_row["est"] = est_pre
+        trace.append(tr_row)
         dec += 1
         frame_path = next_frame
         max_peak_current = max(max_peak_current, float(info.get("peak_current_A", 0.0)))
@@ -213,6 +236,20 @@ def run_episode(server, scene, policy, model=None, out_dir="results/toycar", tag
         "elapsed_s": round(time.time() - t0, 1),
         "frames": dec + 1 if frames else 0,
     }
+    if percept:
+        def _stat(vals):
+            if not vals:
+                return None
+            a = sorted(vals)
+            return {"mean": round(sum(a) / len(a), 4), "max": round(a[-1], 4), "n": len(a)}
+        result["percept"] = {
+            "lat_m": _stat(est_err["lat"]),
+            "heading_deg": _stat(est_err["heading_deg"]),
+            "v_mps": _stat(est_err["v"]),
+            "gap_m": _stat(est_err["gap"]),
+            "obs_lat_m": _stat(est_err["obs_lat"]),
+            "pan_rad": _stat(est_err["pan"]),
+        }
     return result, trace
 
 
@@ -230,6 +267,10 @@ def main():
     ap.add_argument("--out", default=OUT_DEFAULT)
     ap.add_argument("--traces", action="store_true", help="also dump per-decision trace jsonl")
     ap.add_argument("--variants", action="store_true", help="also run the held-out evaluation variants")
+    ap.add_argument("--percept", action="store_true",
+                    help="sensor-only mode: state text + option executor use camera+IMU estimates")
+    ap.add_argument("--pan-gain", type=float, default=0.97,
+                    help="dead-reckoned pan rate gain factor (no pan angle feedback)")
     args = ap.parse_args()
 
     names = ALL_SCENES if args.scenes == "all" else ([s.strip() for s in args.scenes.split(",")] if args.scenes and args.scenes != "none" else [])
@@ -253,6 +294,7 @@ def main():
                 frames=args.frames, max_time=args.max_time, max_decisions=args.max_decisions,
                 fovy=args.fovy, cam_pitch=args.cam_pitch,
                 over=overrides.get(label), label=label,
+                percept=args.percept, pan_gain=args.pan_gain,
             )
             with open(os.path.join(args.out, f"{tag}_{label}.json"), "w", encoding="utf-8") as f:
                 json.dump(res, f, ensure_ascii=False, indent=2)

@@ -19,7 +19,9 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
     **0 碰撞但在 5.19 km 第 3 个真实右弯出界**。
   - 修复：`driver.py` 弯前 25 m 内/弯内禁止发起变道，进入弯道时中止未完成变道（单车道连续场景变得可执行）。
   - 修复后 `osm_curve_short`（`SSSSSSSSSSCCSSSSSSSSSS`，637 m / 300 s）：专家与 Jev v4 均通过
-    （Jev：637.4 m / 300 s / 0 碰撞 0 出界）；完整 1h 复测在 v2 训练/评测完成后进行。
+    （Jev：637.4 m / 300 s / 0 碰撞 0 出界）。
+  - **完整 1h 复测（`osm_1h_jev_fix`）通过**：Jev v4 安全行驶 4284.9 m / 3510 s（实际轨迹累计 7411.5 m，
+    11700 决策，限速 2.15 m/s），**0 碰撞 0 出界**，`end_reason=arrive_dest`（结果 `results/loop/osm_1h_jev_fix.*`）。
 - **实物尺度 MuJoCo 小车闭环（本次新增，见下节）**：
   - 专家（连续控制）7/7 场景安全；离散选项专家 7/7 + 6 个留出变体 6/6 全安全。
   - Jev v4 零样本：直线安全到达，但遇障碍在起点直接刹停（域差异明显）。
@@ -30,6 +32,9 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
       偏移障碍均绕行通过（最小间隙 0.176–0.186 m），中央障碍均停稳（间隙 0.49–0.52 m），直角弯最大横偏 ≤0.144 m。
     - **`toy_v3_fix`（修复 90° 弯视觉/执行器两个缺陷后未重训复测）：仍 13/13 全安全 0 碰撞 0 出界**；
       弯中相机不再偏移（云台漂移 ≤1.6°），`turn90_left/right` 改为选择内侧 nudge（68/70 次）、26.5/26.3 s 到达、最大横偏 0.140 m。
+    - **视觉/IMU 去特权（`toycar_percept.py`，不重训模型直接闭环）：Jev v3 纯传感器 13/13 全安全，0 碰撞 0 出界**；
+      状态文本与选项执行器不再读取任何仿真真值（仅前置相机 + IMU，云台无反馈死推 3% 种子失配），
+      选择动作与特权基线几乎一致；误差与局限见下节。
 
 ## 目录
 
@@ -42,7 +47,8 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
 | `expert_policy.py` | MetaDrive 规则专家（标签生成 teacher） |
 | `safety.py` | 确定性安全罩（可选 `--shield`） |
 | `fetch_osm.py` / `osm_route.py` / `osm_to_blocks.py` | OSM 取数、真实环线、真实转弯→MetaDrive 块序列 |
-| `toycar_env.py` | 实物尺度 MuJoCo 小车环境（读 `toycar/sim/toycar_mujoco.xml` 并内存注入相机/道路/障碍）、6 选项接口、规则专家 |
+| `toycar_env.py` | 实物尺度 MuJoCo 小车环境（读 `toycar/sim/toycar_mujoco.xml` 并内存注入相机/道路/障碍）、6 选项接口、规则专家、IMU 噪声模型 |
+| `toycar_percept.py` | 仅依赖 numpy 的相机 + IMU 去特权状态估计（BEV 车道线/同心圆拟合、障碍模板匹配、黄色虚线速度互相关、云台死推） |
 | `toycar_eval.py` | 系统 Python 3.14 直接跑玩具车场景（连续专家） |
 | `toycar_server.py` | 系统 Python 3.14 的 JSON-lines 仿真服务端（供 `.venv` 的 Jev 调用） |
 | `toycar_jev.py` | `.venv` 侧 Jev/选项专家闭环评测（含 6 个留出变体 `--variants`） |
@@ -101,6 +107,58 @@ v1/v2/v3 评测产物：`results/toycar/toy_v{1,2,3}_eval*.summary.json`、逐�
 `results/toycar/toy_v{1,2,3}_eval*.mp4`；v3 修复云台/转向后复测见 `results/toycar/toy_v3_fix*.{summary.json,json,jsonl,mp4}` 与 `_frames_toy_v3_fix_*`
 （修复前的 `toy_v3_eval*` 为旧环境记录，转弯帧存在云台漂移缺陷）；专家基线见 `expert_v1.summary.json`、`optexpert_v2.summary.json`、`optexpert_ho_v1.summary.json`、`optfix_turn.summary.json`。
 
+### 视觉/IMU 去特权（sensor-only）
+
+`toycar_percept.py`（仅依赖 numpy，系统 Python 与 `.venv` 共用）仅用前置相机 `frontcam`（640×360，fovy 48°，
+`cam_pos=(0.100,0,0.173) m`、俯仰 0.0996 rad，环境通过 MuJoCo `cam_xpos/cam_xmat` 自动读取装车几何）
+和 IMU（前向比力积分，σ=0.015 m/s²；yaw 陀螺含常值偏置 N(0,0.0008)+噪声 N(0,0.003) rad/s）替换全部仿真真值：
+车道横向偏差/航向误差、障碍距离/横向偏差、车速、云台角。估计输出 dict 与 `toy_state_text` 兼容。
+
+- **BEV 车道线**：地面采样 BEV（fwd 0.26–1.52 m，横向 ±0.90 m），分割暗灰路面 / 亮白边线 / 黄虚线；
+  逐行只取离预测中心最近且**外侧邻接 cell 有效**（防 FOV 裁剪假边界）的 run，全宽行给中点+左右边界、
+  单边行给可见边界，黄虚线连通块质心为直接中心点。
+- **模型选择**：f≤1.0 中心点稳健直线拟合（rms<0.006 且 |p1|<0.5）→ `line`；否则二次拟合初值 +
+  同心圆 Gauss-Newton（左右边界圆半径 R∓0.28，黄虚线中心点半径 R 且不参与 trimming，仅取 near_cap≤0.95 m）→ `circle`，
+  失败回退 `quad`。进弧/出弧 transition 只更新 look-ahead `cL`，近场位姿靠 IMU 惯性预测并冻结 κ；
+  视觉拟合与惯性预测几何不一致（|Δhead|>0.07 rad 或 |Δlat|>0.18 m）时拒收并惯性死推；
+  reinit 仅允许在 `line / rms<0.005 / 陀螺静止 / 云台不转` 时发生。
+- **障碍**：红/橙掩码 bbox 与 0.1 m 立方体 3D 投影 bbox 做 IoU 模板匹配
+  （f 0.22–3.25 m、lat ±0.85 m、自车航向差 θ ±0.30 rad 粗网格 → 局部细网格），`gap = fwd_center − 0.125 − 0.05`；
+  最近一次检测后 1.2 s 内消失则按估计车速死推。
+- **车速**：IMU 前向积分得到 `v_pred`，与沿拟合中心线的黄色虚线剖面做 1D 互相关（±10 样本、抛物线亚像素），
+  相关≥0.65 且 `|v_vis−v_pred|≤0.06 m/s` 才以 30% 权重融合；云台转动或车道无效时只用 IMU 死推。
+- **云台**：MG90S 360° 无位置反馈，`pan += pan_cmd·3.2·0.97·dt`（故意注入 3% 速度失配）；
+  扫描时禁用视觉 reinit，整个 `pan_scan` 靠 IMU 惯性保持直行。
+- **执行器与状态**：`ToyOptionDriver(env, percept=...)` 的纯追踪目标 `cL` 与油门/刹车判据全部改用估计值；
+  server 每 0.1 s 渲染一帧并 `percept.update`，返回 `est`，策略输入文本也由估计状态生成。
+
+| 策略（sensor-only） | 场景 | 结果 |
+|---|---|---|
+| 选项专家 + 传感器执行器（`tag=per_exp_v3`） | 7 标准 + 6 留出 | **13/13 安全**，0 碰撞 0 出界（165.7 s）；`obstacle_stop` gap 0.472 m，`obstacle_pass` min gap 0.179 m，弯道 max |lat| 0.064–0.074 m |
+| **Jev v3 + 传感器状态/执行器（`tag=jev_v3_perc5`，不重训）** | 7 标准 + 6 留出 | **13/13 安全**，0 碰撞 0 出界（526.8 s）；停障 gap 0.491–0.524 m，绕障 min gap 0.173–0.176 m，弯道 max |lat| 0.128–0.136 m，`pan_scan` max |lat| 0.045 m；选择动作与特权基线几乎一致 |
+| Jev v3 特权基线（`tag=jev_v3_priv`） | 7 标准 + 6 留出 | 13/13 安全；stationary / turn / pan 行为与 sensor-only 对照 |
+
+最终纯传感器逐场景估计误差（`jev_v3_perc5`，均值/最大；横向 m、航向 °、车速 m/s、障碍 gap m、云台 rad）：
+
+| 场景 | 横向偏差 | 航向误差 | 车速误差 | 障碍 gap / 横向偏差 | 云台角误差 |
+|---|---|---|---|---|---|
+| `straight` | 0.000 / 0.001 | 0.02 / 0.53° | 0.004 / 0.013 | — | 0 |
+| `straight_offset` | 0.002 / 0.006 | 0.50 / 0.98° | 0.004 / 0.009 | — | 0.011 / 0.013 |
+| `obstacle_stop` | 0.000 / 0.005 | 0.05 / 0.56° | 0.005 / 0.019 | 0.034 / 0.085；0.002 / 0.007 | 0 |
+| `obstacle_pass` | 0.004 / 0.068 | 0.55 / 5.43° | 0.004 / 0.022 | 0.048 / 0.164；0.007 / 0.017 | 0.006 / 0.013 |
+| `turn90_left` | 0.019 / 0.147 | 4.01 / 15.37° | 0.015 / 0.049 | — | 0.005 / 0.011 |
+| `turn90_right` | 0.016 / 0.104 | 3.93 / 18.43° | 0.024 / 0.069 | — | 0.004 / 0.008 |
+| `pan_scan` | 0.030 / 0.045 | 0.45 / 1.07° | 0.015 / 0.028 | — | 0.342 / 0.684 |
+
+产物：`results/toycar/jev_v3_perc5.*`（13 场景 json/jsonl + `_frames_jev_v3_perc5_*` + 13 个 mp4）、
+`results/toycar/per_exp_v3.*`、特权基线 `results/toycar/jev_v3_priv.*`。
+
+**局限（诚实声明）**：弯道进出弧过渡段航向误差瞬时可达 10–18°、横向最差约 0.15 m（仍在 0.30 m 出界阈值内）；
+障碍假设单个 0.1 m 立方体、遮挡/多障碍未建模，最近接时（gap≲0.15 m）靠 1.2 s 死推；
+速度只估计均值（真值 5 Hz 振荡）；IMU 噪声为简化高斯模型（无随机游走/偏置漂移/坡度滑移）；
+云台开环死推在 3% 增益失配下末尾累计 0.68 rad，直道扫描靠门控拒绝视觉仍安全，但**弯道中扫描会失效**；
+渲染仍为干净合成场景，未做真实纹理/光照/运动模糊/镜头畸变与舵机延迟的域随机化。
+
 ### 迭代记录
 
 - `toy_v1`：从 MetaDrive v4 `init_from` 增量微调（`data/toy_sft_v1`，19 训练回合 / 1518 决策，配平 1920；val 488 决策；
@@ -129,9 +187,10 @@ v1/v2/v3 评测产物：`results/toycar/toy_v{1,2,3}_eval*.summary.json`、逐�
 
 ### 与实车的差距（诚实声明）
 
-- 当前玩具车闭环的**底层选项执行器仍使用特权车道坐标**（横向偏差/航向误差），状态文本也用仿真的真实车速/障碍距离；
-  真车只有相机 + IMU（无编码器、云台 360° 舵机无位置反馈），还需视觉车道线/障碍检测与 IMU 速度估计才能端到端上车。
-- 相机仅在 MuJoCo 合成场景（道路/方块）渲染，未含真实纹理、光照、运动模糊与镜头畸变；云台转动尚未参与策略决策（pan=0）。
+- 去特权闭环（`toycar_percept.py`）已用相机 + IMU 估计替换仿真真值，但仍是 **MuJoCo 合成场景内的感知**：
+  未含真实纹理、光照、运动模糊、镜头畸变与相机外参标定误差；IMU 为高斯噪声模拟（真实 MEMS 还需偏置温漂/随机游走标定）；
+  云台无反馈开环死推在弯道扫描时会失效（`pan_scan` 仅直道）；实车端到端上车还需按 `toycar/` 文档做舵机/电机标定、
+  限流软启动与实际装配对零。
 - 物理模型为刚性轮/无悬架/无皮带弹性/无齿轮间隙，电机/舵机参数来自 `toycar/sim/report.md` 的假设；适合做控制/决策趋势验证，
   实车仍需按 `toycar/` 文档做限流、软启动、装配对零与实测标定。
 
@@ -172,6 +231,10 @@ C:\Python314\python.exe toycar_dagger.py --out data/toy_sft_v3
 $env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_toy_v3.toml
 .venv\Scripts\python.exe toycar_jev.py --policy jev --checkpoint runs/drive_toy_v3 --scenes all --variants --tag toy_v3_eval --frames --traces
 .venv\Scripts\python.exe toycar_video.py --pattern "_frames_toy_v3_eval_*" --fps 3
+# 视觉/IMU 去特权（sensor-only）
+.venv\Scripts\python.exe toycar_jev.py --policy expert --percept --scenes all --variants --tag per_exp_v3 --traces
+.venv\Scripts\python.exe toycar_jev.py --policy jev --checkpoint runs/drive_toy_v3 --percept --scenes all --variants --tag jev_v3_perc5 --frames --traces
+.venv\Scripts\python.exe toycar_video.py --pattern "_frames_jev_v3_perc5_*" --fps 4
 ```
 
 ## 版本记录
@@ -181,4 +244,7 @@ $env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_toy_v3.
 - `v3`：v4 模型 + 训练配置（含路口内禁止变道的驱动限制）
 - `v4`：回退路口内禁止变道（会修复 0.3 出界但导致 dense 210 碰撞）；保留 v4 模型结果
 - `v5`：真实转弯改道跟随当前弯道 + 弯道禁/停变道修复；OSM 真实路线（`anting_osm_smoke` / `anting_osm_1h`）
+- `v6`：实物尺度 MuJoCo 小车闭环 + `drive_toy_v3` 13/13 安全；云台/纯追踪修复 `toy_v3_fix`
+- `v7`：视觉/IMU 去特权（`toycar_percept.py`，BEV 车道线/同心圆拟合 + 障碍 IoU 模板 + IMU/黄虚线速度 + 云台死推）；
+  专家教师 + 传感器执行器 13/13，Jev v3 纯传感器 13/13（0 碰撞 0 出界）；OSM 1h 复测 4284.9 m / 3510 s 0 碰撞 0 出界 arrive_dest
 - `v6`：实物尺度 MuJoCo 小车闭环（环境/选项接口/采集/评测/视频）+ `drive_toy_v1`（0 碰撞 11/13 安全）→ `drive_toy_v2`（障碍横向偏差文本 + 更多绕行/停障数据）→ `drive_toy_v3`（DAgger 修正 + accelerate 0.75）：**13/13 全安全，0 碰撞 0 出界**；修正云台速度环刷新频率与弯道纯追踪后复测 `toy_v3_fix` 仍 13/13

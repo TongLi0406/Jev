@@ -401,6 +401,8 @@ class ToycarEnv:
         self.ground_gid = mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_GEOM, "ground")
         self.renderer = mujoco.Renderer(self.m, IMG_H, IMG_W) if render else None
         self.render_enabled = bool(render)
+        self.cam_geom = None
+        self.imu = {"accel_fwd": 0.0, "accel_left": 0.0, "accel_up": 0.0, "gyro_z": 0.0}
         self.reset()
 
     # ---------- physics helpers ----------
@@ -431,8 +433,33 @@ class ToycarEnv:
             mujoco.mj_step(self.m, self.d)
         self._update_kin()
         self.prev_xy = np.array([self.x, self.y])
+        self.gyro_bias = float(self.rng.normal(0.0, 0.0008))
+        self.imu = {"accel_fwd": 0.0, "accel_left": 0.0, "accel_up": 0.0,
+                    "gyro_z": self.gyro_bias}
+        self._init_camera_geom()
         self.start_state = self.state()
         return self.state()
+
+    def _init_camera_geom(self):
+        """Camera intrinsics/extrinsics in the car frame (calibration constants)."""
+        cid = mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_CAMERA, "frontcam")
+        mujoco.mj_forward(self.m, self.d)
+        pos_w = np.array(self.d.cam_xpos[cid], dtype=float)
+        rot_w = self.d.cam_xmat[cid].reshape(3, 3)
+        fwd_w = -rot_w[:, 2]
+        c, s = math.cos(self.yaw), math.sin(self.yaw)
+
+        def to_car(v):
+            return np.array([c * v[0] + s * v[1], -s * v[0] + c * v[1], v[2]])
+
+        pos_rel = to_car(pos_w - np.array([self.x, self.y, 0.0]))
+        fwd_c = to_car(fwd_w)
+        self.cam_geom = {
+            "fovy": float(self.m.cam_fovy[cid]),
+            "width": IMG_W, "height": IMG_H,
+            "cam_pos": (float(pos_rel[0]), float(pos_rel[1]), float(pos_rel[2])),
+            "pitch_down": float(math.asin(max(-1.0, min(1.0, -fwd_c[2])))),
+        }
 
     def _apply(self, steer_s, throttle, pan_speed_cmd):
         sl, sr = steering_cmd(steer_s)
@@ -585,6 +612,7 @@ class ToycarEnv:
         max_servo = 0.0
         tau_last = 0.0
         lim = 3.0 * self.dt
+        v_w_prev = np.array(self.d.qvel[0:3], dtype=float)
         # control torques must be refreshed every physics step: the pan turntable inertia is
         # only ~8e-6 kg m^2, so holding a torque over a 5 ms chunk makes the speed loop unstable
         for _ in range(n_steps):
@@ -602,6 +630,18 @@ class ToycarEnv:
         if self.prev_xy is not None:
             self.path_m += float(np.hypot(self.x - self.prev_xy[0], self.y - self.prev_xy[1]))
         self.prev_xy = np.array([self.x, self.y])
+        # IMU: body-frame specific force (accelerometer) + yaw rate (gyro), with sensor noise
+        rot = self.d.xmat[self.CHASSIS].reshape(3, 3)
+        a_w = (np.array(self.d.qvel[0:3], dtype=float) - v_w_prev) / self.STEP_DT
+        f_b = rot.T @ (a_w - GRAV)
+        n_acc = float(self.rng.normal(0.0, 0.015))
+        n_gyr = float(self.rng.normal(0.0, 0.003))
+        self.imu = {
+            "accel_fwd": float(f_b[0] + n_acc),
+            "accel_left": float(f_b[1]),
+            "accel_up": float(f_b[2]),
+            "gyro_z": float(self.yaw_rate + self.gyro_bias + n_gyr),
+        }
         obs_contact, chassis_ground, n_tire = self.contacts()
         front = self.obstacle_front()
         info = {
@@ -737,17 +777,24 @@ OPT_BIAS = {
 class ToyOptionDriver:
     """Low-level lane-keeping executor for a discrete option (no obstacle avoidance).
 
-    Like MetaDrive's LaneDriver: steering follows the lane (privileged lane coordinates),
-    option only sets a lateral bias + throttle; brake holds the car once stopped.
+    Like MetaDrive's LaneDriver: steering follows the lane, option only sets a lateral
+    bias + throttle; brake holds the car once stopped.  With `percept` attached, all
+    feedback (lane offset/heading/lookahead, speed) comes from the camera+IMU estimate
+    instead of privileged simulation coordinates.
     """
 
-    def __init__(self, env):
+    def __init__(self, env, percept=None):
         self.env = env
+        self.percept = percept
 
-    def steer_for(self, st, choice):
+    def steer_for(self, st, choice, est=None):
         lat_target = OPT_BIAS.get(choice, 0.0)
         v = max(float(st["v"]), 0.0)
         L = min(0.55, max(0.32, 0.32 + 0.35 * v))
+        if est is not None:
+            # pure pursuit toward the estimated lane-center point at lookahead L
+            target = float(est["cL"]) + lat_target
+            return float(np.clip(2.6 * math.atan2(-target, L), -1.0, 1.0))
         # exact pure pursuit toward the world-frame lookahead point (includes road curvature;
         # the straight-line lane-frame approximation systematically under-steered in corners)
         route = self.env.route
@@ -756,17 +803,21 @@ class ToyOptionDriver:
         alpha = wrap_pi(math.atan2(ty - float(st["y"]), tx - float(st["x"])) - float(st["yaw"]))
         return float(np.clip(2.6 * alpha, -1.0, 1.0))
 
-    def throttle_for(self, st, choice):
-        if choice == "brake" and float(st["v"]) <= 0.015:
+    def throttle_for(self, st, choice, est=None):
+        v = float(est["v"]) if est is not None else float(st["v"])
+        if choice == "brake" and v <= 0.02:
             return 0.0  # hold, do not reverse
         return OPT_THROTTLE.get(choice, 0.0)
 
     def run_option(self, st, choice, pan=0.0, steps=3):
         info = {}
         for _ in range(steps):
-            steer = self.steer_for(st, choice)
-            throttle = self.throttle_for(st, choice)
+            est = self.percept.last if self.percept is not None else None
+            steer = self.steer_for(st, choice, est)
+            throttle = self.throttle_for(st, choice, est)
             st, info = self.env.step(steer, throttle, pan)
+            if self.percept is not None:
+                self.percept.update(self.env.render(), self.env.STEP_DT, self.env.imu, pan)
             if info.get("collision") or info.get("out_of_road") or info.get("reached_goal"):
                 break
         return st, info

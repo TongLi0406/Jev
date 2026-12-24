@@ -14,11 +14,13 @@ import sys
 import traceback
 
 import toycar_env as T
+import toycar_percept as P
 
 
 def main():
     env = None
     driver = None
+    percept = None
     st = None
     info = None
     out = sys.stdout
@@ -28,10 +30,16 @@ def main():
         out.flush()
 
     def make_resp(extra=None):
+        if percept is not None:
+            text = T.toy_state_text(percept.last, percept.last)
+        else:
+            text = T.toy_state_text(st, info)
         resp = {
             "ok": True, "state": st, "info": info,
-            "state_text": T.toy_state_text(st, info),
+            "state_text": text,
         }
+        if percept is not None:
+            resp["est"] = percept.last
         if extra:
             resp.update(extra)
         return resp
@@ -46,6 +54,7 @@ def main():
             if cmd == "reset":
                 if env is not None:
                     env.close()
+                percept = None
                 scene_key = req["scene"]
                 if req.get("over"):
                     # evaluation-only variant: copy scene dict, override fields, register under a temp key
@@ -54,12 +63,20 @@ def main():
                         base[k] = v
                     scene_key = req["scene"] + "__variant"
                     T.SCENES[scene_key] = lambda base=base: dict(base)
+                sensor_mode = bool(req.get("percept", False))
                 env = T.ToycarEnv(
-                    scene_key, render=bool(req.get("render", True)),
+                    scene_key, render=bool(req.get("render", True)) or sensor_mode,
                     fovy=float(req.get("fovy", 48.0)), cam_pitch=float(req.get("cam_pitch", 0.10)),
                     seed=int(req.get("seed", 0)),
                 )
-                driver = T.ToyOptionDriver(env)
+                if sensor_mode:
+                    g = env.cam_geom
+                    cam = P.GroundCamera(width=g["width"], height=g["height"], fovy=g["fovy"],
+                                         cam_pos=g["cam_pos"], pitch_down=g["pitch_down"])
+                    percept = P.Perceptor(cam, pan_gain=float(req.get("pan_gain", 0.97)),
+                                          seed=int(req.get("seed", 0)))
+                    percept.update(env.render(), 0.0, env.imu, 0.0)
+                driver = T.ToyOptionDriver(env, percept=percept)
                 st = env.state()
                 front = env.obstacle_front()
                 info = {
@@ -70,17 +87,23 @@ def main():
                     "motor_current_A": 0.0, "peak_current_A": 0.0, "servo_force_Nm": 0.0,
                 }
                 if req.get("frame"):
-                    T.write_png(req["frame"], env.render())
+                    img_path = req["frame"]
+                    # reuse the same frame the percept already saw in sensor mode
+                    T.write_png(img_path, env.render())
                 send(make_resp({
                     "lane_half": env.lane_half, "route_len": env.route.length,
                     "goal_s": env.scene.get("goal_s"), "oracle": env.scene["oracle"],
                     "scene": scene_key, "max_time": env.scene.get("max_time"),
+                    "pan_speed": float(env.scene.get("pan_speed", 0.0)),
                 }))
             elif cmd == "frame":
                 T.write_png(req["path"], env.render())
                 send({"ok": True})
             elif cmd == "step":
-                st, info = env.step(req.get("steer", 0.0), req.get("throttle", 0.0), req.get("pan", 0.0))
+                pan_cmd = float(req.get("pan", 0.0))
+                st, info = env.step(req.get("steer", 0.0), req.get("throttle", 0.0), pan_cmd)
+                if percept is not None:
+                    percept.update(env.render(), env.STEP_DT, env.imu, pan_cmd)
                 if req.get("frame"):
                     T.write_png(req["frame"], env.render())
                 send(make_resp())

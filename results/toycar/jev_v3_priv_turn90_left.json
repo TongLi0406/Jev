@@ -1,0 +1,31 @@
+{
+  "scene": "turn90_left",
+  "policy": "jev",
+  "tag": "jev_v3_priv",
+  "seed": 0,
+  "end_reason": "arrive_dest",
+  "safe": true,
+  "decisions": 89,
+  "time_s": 26.5,
+  "dist_s_m": 4.228,
+  "path_m": 4.73,
+  "max_abs_lat_m": 0.1398,
+  "mean_abs_lat_m": 0.0824,
+  "final_lat_m": -0.1099,
+  "min_obstacle_gap_m": null,
+  "final_obstacle_gap_m": null,
+  "max_speed_mps": 0.1988,
+  "collisions": 0,
+  "first_collision_t": null,
+  "out_of_road_t": null,
+  "max_peak_current_A": 0.562,
+  "max_servo_force_Nm": 0.15,
+  "choices": {
+    "accelerate": 1,
+    "keep_lane": 20,
+    "nudge_left": 68
+  },
+  "latency_ms_median": 324.9,
+  "elapsed_s": 37.0,
+  "frames": 90
+}
