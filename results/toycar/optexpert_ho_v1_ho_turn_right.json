@@ -1,0 +1,33 @@
+{
+  "scene": "ho_turn_right",
+  "policy": "expert",
+  "tag": "optexpert_ho_v1",
+  "seed": 0,
+  "end_reason": "arrive_dest",
+  "safe": true,
+  "decisions": 98,
+  "time_s": 29.4,
+  "dist_s_m": 4.223,
+  "path_m": 4.72,
+  "max_abs_lat_m": 0.0658,
+  "mean_abs_lat_m": 0.0295,
+  "final_lat_m": 0.0065,
+  "min_obstacle_gap_m": null,
+  "final_obstacle_gap_m": null,
+  "max_speed_mps": 0.248,
+  "collisions": 0,
+  "first_collision_t": null,
+  "out_of_road_t": null,
+  "max_peak_current_A": 1.2,
+  "max_servo_force_Nm": 0.15,
+  "choices": {
+    "nudge_right": 39,
+    "accelerate": 21,
+    "nudge_left": 3,
+    "coast": 16,
+    "keep_lane": 19
+  },
+  "latency_ms_median": null,
+  "elapsed_s": 4.6,
+  "frames": 0
+}

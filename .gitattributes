@@ -1,1 +1,2 @@
 runs/**/checkpoints/**/adapter_model.safetensors filter=lfs diff=lfs merge=lfs -text
+runs/**/adapter_model.safetensors filter=lfs diff=lfs merge=lfs -text

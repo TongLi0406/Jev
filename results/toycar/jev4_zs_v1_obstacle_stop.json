@@ -1,0 +1,29 @@
+{
+  "scene": "obstacle_stop",
+  "policy": "jev",
+  "tag": "jev4_zs_v1",
+  "seed": 0,
+  "end_reason": "stalled_far",
+  "safe": false,
+  "decisions": 2,
+  "time_s": 0.6,
+  "dist_s_m": 0.0,
+  "path_m": 0.5,
+  "max_abs_lat_m": 0.0,
+  "mean_abs_lat_m": 0.0,
+  "final_lat_m": 0.0,
+  "min_obstacle_gap_m": 1.925,
+  "final_obstacle_gap_m": 1.9250082131167956,
+  "max_speed_mps": 0.0,
+  "collisions": 0,
+  "first_collision_t": null,
+  "out_of_road_t": null,
+  "max_peak_current_A": 0.06,
+  "max_servo_force_Nm": 0.0,
+  "choices": {
+    "brake": 2
+  },
+  "latency_ms_median": 789.4,
+  "elapsed_s": 1.4,
+  "frames": 3
+}

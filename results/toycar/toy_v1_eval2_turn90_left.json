@@ -1,0 +1,31 @@
+{
+  "scene": "turn90_left",
+  "policy": "jev",
+  "tag": "toy_v1_eval2",
+  "seed": 0,
+  "end_reason": "arrive_dest",
+  "safe": true,
+  "decisions": 105,
+  "time_s": 31.3,
+  "dist_s_m": 4.225,
+  "path_m": 4.72,
+  "max_abs_lat_m": 0.1434,
+  "mean_abs_lat_m": 0.073,
+  "final_lat_m": 0.1096,
+  "min_obstacle_gap_m": null,
+  "final_obstacle_gap_m": null,
+  "max_speed_mps": 0.2304,
+  "collisions": 0,
+  "first_collision_t": null,
+  "out_of_road_t": null,
+  "max_peak_current_A": 0.336,
+  "max_servo_force_Nm": 0.1309,
+  "choices": {
+    "accelerate": 20,
+    "coast": 19,
+    "nudge_right": 66
+  },
+  "latency_ms_median": 328.5,
+  "elapsed_s": 41.1,
+  "frames": 106
+}
