@@ -35,6 +35,12 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
     - **视觉/IMU 去特权（`toycar_percept.py`，不重训模型直接闭环）：Jev v3 纯传感器 13/13 全安全，0 碰撞 0 出界**；
       状态文本与选项执行器不再读取任何仿真真值（仅前置相机 + IMU，云台无反馈死推 3% 种子失配），
       选择动作与特权基线几乎一致；误差与局限见下节。
+- **无车道可通行空间第一阶段（仿真闭环，见下节）**：
+  - 不再假设“暗灰沥青 + 车道线 + 红色方块”，改为随机障碍物之间的自由空间 + 目标点导航：
+    20 块随机场地中，真值占据规划 20/20 安全到达；**模拟深度相机投影 + 局部规划 19/20 安全到达**
+    （仅 seed12 侧后方盲区擦碰 1 次）；纯 RGB 小网络 1/10（对比说明单目 RGB 几何不足，ToF/双目/深度应作为主传感器）。
+  - 自动生成无车道 RGB->BEV 数据集 1523/236 帧，训练 1.18M 参数小 CNN 约 23 s（7900 XTX）；
+    离线 F1 0.442 / IoU 0.284，空间扇区摘要 `space_summary` 已留好给 Jev 高层/导航接口；尚未重训 LoRA。
 
 ## 目录
 
@@ -55,6 +61,11 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
 | `toycar_collect.py` | 选项专家数据采集（JevAny SFT 格式 + 配平 `train_bal.jsonl`） |
 | `toycar_dagger.py` | 用 v2 闭环失败帧 + 专家修正标签构建 v3 DAgger 数据（`data/toy_sft_v3`） |
 | `toycar_video.py` | 把保存的帧编码为 mp4（`.venv`，cv2） |
+| `toycar_space_env.py` | 无车道随机空间场地（系统 Python/MuJoCo）：随机障碍体积/地面纹理块/终点/边界，160×96 RGB + 深度相机，可达性 BFS |
+| `toycar_space_planner.py` | 无车道空间 BEV 栅格（28×20，0.07 m）、真值/深度投影、候选弧局部规划、`space_summary` 空间扇区摘要 |
+| `toycar_space_data.py` | 自动生成 RGB -> BEV 占据监督数据（默认 `data/space_v1`，本地） |
+| `toycar_space_train.py` | `.venv`/PyTorch 训练小型 RGB->BEV CNN 并导出纯 NumPy 权重 `results/toycar_space/space_cnn.npz` |
+| `toycar_space_eval.py` | 无车道闭环评测：oracle / depth / rgb 三种感知 + 同一局部规划器 |
 | `collect_labeled.py` / `make_balanced.py` / `collect_dagger.py` | MetaDrive 数据采集/配平/DAgger |
 | `eval_checkpoint.py` / `trace_seed.py` | 离线验证集评测 / 单种子诊断 |
 | `train_drive_v*.toml` / `train_toy_v*.toml` | JevAny 训练配置（MetaDrive v3/v4、toycar v1/v2） |
@@ -246,12 +257,42 @@ hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚
 
 ### 与实车的差距（诚实声明）
 
-- 去特权闭环（`toycar_percept.py`）已用相机 + IMU 估计替换仿真真值，但仍是 **MuJoCo 合成场景内的感知**：
-  未含真实纹理、光照、运动模糊、镜头畸变与相机外参标定误差；IMU 为高斯噪声模拟（真实 MEMS 还需偏置温漂/随机游走标定）；
-  云台无反馈开环死推在弯道扫描时会失效（`pan_scan` 仅直道）；实车端到端上车还需按 `toycar/` 文档做舵机/电机标定、
-  限流软启动与实际装配对零。
+- 去特权闭环（`toycar_percept.py`）已用相机 + IMU 估计替换仿真真值，并加入程序化视觉/相机/IMU/延迟域随机化（见 DR 章节），
+  但仍是 **MuJoCo 合成场景内的感知**：未含真实照片纹理、镜头畸变/卷帘快门与实际装配标定误差；IMU 为高斯噪声/随机游走模拟
+  （真实 MEMS 还需温漂/比例因子标定）；云台无反馈开环死推在弯道扫描时会失效（`pan_scan` 仅直道）；无车道空间第一阶段仍为
+  平地随机障碍、模拟深度和简化局部规划（无真实坡度/松软地面/轮胎滑移），实车端到端上车还需按 `toycar/` 文档做舵机/电机/相机/深度
+  标定、限流软启动与实际装配对零。
 - 物理模型为刚性轮/无悬架/无皮带弹性/无齿轮间隙，电机/舵机参数来自 `toycar/sim/report.md` 的假设；适合做控制/决策趋势验证，
   实车仍需按 `toycar/` 文档做限流、软启动、装配对零与实测标定。
+
+### 无车道可通行空间第一阶段（仿真闭环）
+
+目标不是继续拟合“标准柏油路 + 车道线”，而是把驾驶拆成三个明确问题：**什么是空间 / 障碍物 / 路（障碍物之间的可通行自由空间）**，再叠加**导航目标**与**局部规划控制**。本阶段先在没有车道的仿真里验证前两件事。
+
+实现（不改用户 `toycar/sim/toycar_mujoco.xml`；全部在内存中构建新场景）：
+
+- `toycar_space_env.py`：每个随机场地有 6–9 个随机形状/颜色/朝向的三维障碍物（方箱/圆柱，边长约 0.11–0.44 m、高 0.12–0.38 m）+ 4 面低墙、4–7 块非碰撞地面纹理（草地/泥土/地砖/混凝土色块）、随机光照与地面基色、绿色终点圆盘；所有地面都默认可通行，没有车道线和固定路面语义。随机起点/终点通过 0.09 m 栅格 BFS + 0.16 m 车体余量验证可达（不可达自动换种子）。默认 160×96 前置 RGB + 深度相机。
+- `toycar_space_planner.py`：车体 BEV 栅格 28×20（单元 0.07 m，覆盖前向 0–1.96 m、横向 ±0.70 m）。真值 `gt_bev` 用障碍几何 3×3 子采样标注；`depth_to_bev` 把 MuJoCo 深度按相机外参反投影为占据/可见自由/未知（可加深度噪声 σ=4 mm；地面可见从 0.40 m 开始，更近处只信任高障碍检测）。局部规划器评估 11 条固定曲率候选弧（最长 1.40 m），障碍按 2.7 单元（约 0.19 m）膨胀，严格轮同时约束未知区域，全堵时松弛未知区域；目标前弧段才评估碰撞避免被目标后的墙误杀；近目标切换为反馈归位（侧后方倒车）；完全无解时带转向倒车脱困。`space_summary` 输出 6 个距离扇区的阻塞比例/中心阻塞，作为下一步 Jev/导航输入。
+- `toycar_space_data.py` / `toycar_space_train.py`：24 块训练场地 + 6 块验证场地自动生成 1523/236 帧 RGB→BEV 监督（含约 55% 正样本配比）；训练一个 4 层 stride-2 Conv + 2 层 FC 的小 CNN（约 1.18M 参数），导出纯 NumPy 权重 `results/toycar_space/space_cnn.npz` 供系统 Python 闭环推理。
+
+闭环评测（`toycar_space_eval.py`，20 块随机场地 seeds 0–19，单场景最长 65 s，同一局部规划器/控制器）：
+
+| 感知来源 | 到达目标 | 碰撞/出界 | 到达平均耗时 | 说明 |
+|---|---|---|---|---|
+| 真值 BEV（oracle 上界） | **20/20** | 0 | 38.7 s | 验证规划/控制/物理闭环无车道也可行 |
+| **模拟深度相机投影（推荐）** | **19/20** | 1 碰撞 | 38.1 s（29.9–57.6 s） | 唯一失败 seed12：侧后方盲区擦碰；深度噪声 σ=4 mm |
+| 纯 RGB 小 CNN（1/10 场地） | 1/10 | 9 碰撞 | 35.8 s | 验证集 acc 0.889 / P 0.391 / R 0.510 / F1 0.442 / IoU 0.284 / frame_hit 0.952；单目 RGB 小模型几何不足以安全闭环 |
+
+离线训练（7900 XTX，22.7 s）：1523 训练 / 236 验证帧，验证集最优阈值 0.55 时 F1 0.442、IoU 0.284；`space_cnn_metrics.json` 记录全部指标。
+
+结论与下一步：
+
+1. **“路 = 障碍之间的自由空间”在仿真闭环里成立**：不做车道线/颜色规则，仅用三维障碍占据 + 目标点，规划器就能在 20 个未见场地中 19/20 到达；剩余失败是侧后方无记忆的擦碰，不是“不认识路”。
+2. **传感器选型得到量化依据**：单目 RGB 小 CNN 只有 1/10 安全，而深度投影 19/20；实车采用 ToF/双目/深度作为主几何传感器是正确的，RGB 更适合做语义/地形偏好/高层决策。
+3. **Jev LoRA 暂未重训**：本阶段先验证几何与局部导航闭环；下一步把 `space_summary`（扇区阻塞、最近障碍距离/方位、目标方位、地形类别）和导航目标作为状态文本，让 Jev 做高层“往左绕/往右绕/减速/停车/探索”选择，并在仿真里做 DAgger；这比直接让 4B 模型端到端回归像素到转向更可靠。
+4. **近期工程清单**：加入局部障碍记忆/滚动世界地图（消掉 seed12 类侧擦碰）、把倒车纳入规划候选、用更大/带深度的几何网络或稀疏深度融合提升 RGB 分支、加全局 A*/路点导航与多地形（坡面/松软地面）代价；之后再做实车相机/深度标定与仿真到实车。
+
+产物：`results/toycar_space/space_eval_v1.json`、`space_eval_rgb_v1.json`、`space_cnn_metrics.json`、`space_cnn.npz`、`space_demo_seed0.png`；数据 `data/space_v1/`（本地，不提交）。
 
 ## 模型链接（不随仓库上传，本地保存）
 
@@ -301,6 +342,11 @@ $env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_toy_v3.
 .venv\Scripts\python.exe toycar_jev.py --policy jev --checkpoint runs/drive_toy_v3 --percept --domain hard --dr-seed 1 --scenes straight,straight_offset,obstacle_stop,obstacle_pass,turn90_left,turn90_right,pan_scan --tag dr_jev_hard_s1 --frames --traces
 .venv\Scripts\python.exe toycar_video.py --pattern "_frames_dr_jev_hard_s1_*" --fps 4
 .venv\Scripts\python.exe toycar_video.py --pattern "_frames_dr_jev_mild_s1_*" --fps 4
+# 无车道可通行空间第一阶段（数据生成/训练用 .venv；环境/评测用系统 Python）
+C:\Python314\python.exe toycar_space_data.py --out data/space_v1
+.venv\Scripts\python.exe toycar_space_train.py --data data/space_v1 --out results/toycar_space/space_cnn.npz
+C:\Python314\python.exe toycar_space_eval.py --modes oracle,depth --seeds 0-19 --tag space_eval_v1 --max-time 65
+C:\Python314\python.exe toycar_space_eval.py --modes rgb --rgb-net results/toycar_space/space_cnn.npz --seeds 0-9 --tag space_eval_rgb_v1 --max-time 55
 ```
 
 ## 版本记录
@@ -315,3 +361,4 @@ $env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_toy_v3.
   专家教师 + 传感器执行器 13/13，Jev v3 纯传感器 13/13（0 碰撞 0 出界）；OSM 1h 复测 4284.9 m / 3510 s 0 碰撞 0 出界 arrive_dest
 - `v6`：实物尺度 MuJoCo 小车闭环（环境/选项接口/采集/评测/视频）+ `drive_toy_v1`（0 碰撞 11/13 安全）→ `drive_toy_v2`（障碍横向偏差文本 + 更多绕行/停障数据）→ `drive_toy_v3`（DAgger 修正 + accelerate 0.75）：**13/13 全安全，0 碰撞 0 出界**；修正云台速度环刷新频率与弯道纯追踪后复测 `toy_v3_fix` 仍 13/13
 - `v8`：感知/控制域随机化压力测试（`toycar_domain.py`，视觉/相机/后处理/IMU/延迟/云台增益）：修复相对颜色分割、圆弧符号消歧、速度融合恢复、停车死区、IMU 启动标定、盲区虚拟车道 hold 与 panning 锁定；专家 sensor-only baseline/mild/hard 13/13，Jev v3 baseline 13/13、hard 7/7、mild 6/7（残留 `turn90_left` out_of_road，下一步 DAgger/安全护栏）
+- `v9`：无车道可通行空间第一阶段（`toycar_space_env.py`/`planner.py`/`data.py`/`train.py`/`eval.py`）：随机障碍自由空间 + 目标点局部规划；20 场地 oracle 20/20、模拟深度相机 19/20（1 次侧后方擦碰）、纯 RGB 小 CNN 1/10；导出 `space_summary` 空间扇区摘要，待接 Jev 高层/全局导航与实车深度传感器

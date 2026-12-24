@@ -1,0 +1,445 @@
+"""无车道随机空间场景（MuJoCo，系统 Python）：障碍物之间的自由空间 + 可行到目标的场地。
+
+与 toycar_env.py 的固定车道场景不同：这里没有车道线/暗灰路面语义，地面全是可通行区域，
+障碍物是随机形状/颜色/位置的三维体积，终点由导航给定。XML 源文件只读，不修改用户文件。
+"""
+import collections
+import math
+import re
+
+import mujoco
+import numpy as np
+
+from toycar_env import (
+    XML_SRC, IMG_W, IMG_H, GRAV, WHEELBASE,
+    TAU_STALL_AXLE, OMEGA0_AXLE, TAU_CURRENT_LIMIT, steering_cmd, motor_current,
+)
+from toycar_space_planner import obstacle_mask, world_to_car
+
+# 场地边界（m）
+PLAY_X = (-0.40, 5.40)
+PLAY_Y = (-1.70, 1.70)
+GOAL_RADIUS = 0.22
+
+OBSTACLE_PALETTE = [
+    (0.85, 0.15, 0.12, 1), (0.90, 0.45, 0.10, 1), (0.25, 0.55, 0.30, 1),
+    (0.20, 0.40, 0.78, 1), (0.58, 0.58, 0.62, 1), (0.48, 0.33, 0.20, 1),
+    (0.88, 0.86, 0.78, 1), (0.75, 0.25, 0.62, 1), (0.18, 0.18, 0.20, 1),
+]
+PATCH_PALETTE = [
+    (0.46, 0.39, 0.25, 1), (0.25, 0.43, 0.22, 1), (0.55, 0.53, 0.49, 1),
+    (0.38, 0.34, 0.28, 1), (0.42, 0.46, 0.52, 1), (0.50, 0.44, 0.36, 1),
+]
+
+
+def _gen_arena(seed):
+    rng = np.random.default_rng(int(seed) & 0x7FFFFFFF)
+    start = (0.35, float(rng.uniform(-0.55, 0.55)))
+    goal = (4.78, float(rng.uniform(-1.15, 1.15)))
+    obstacles = []
+    # 四周可见低墙（也参与占据/碰撞）
+    wall_rgba = (0.55, 0.52, 0.48, 1)
+    obstacles.extend([
+        dict(kind="box", x=PLAY_X[0] - 0.04, y=0.0, half=(0.04, 1.78, 0.17),
+             yaw=0.0, rgba=wall_rgba, wall=True),
+        dict(kind="box", x=PLAY_X[1] + 0.04, y=0.0, half=(0.04, 1.78, 0.17),
+             yaw=0.0, rgba=wall_rgba, wall=True),
+        dict(kind="box", x=2.5, y=PLAY_Y[1] + 0.05, half=(2.98, 0.05, 0.17),
+             yaw=0.0, rgba=wall_rgba, wall=True),
+        dict(kind="box", x=2.5, y=PLAY_Y[0] - 0.05, half=(2.98, 0.05, 0.17),
+             yaw=0.0, rgba=wall_rgba, wall=True),
+    ])
+    n_obs = int(rng.integers(6, 10))
+    tries = 0
+    while len(obstacles) < 4 + n_obs and tries < 400:
+        tries += 1
+        x = float(rng.uniform(1.05, 4.35))
+        y = float(rng.uniform(-1.25, 1.25))
+        if math.hypot(x - start[0], y - start[1]) < 0.95:
+            continue
+        if math.hypot(x - goal[0], y - goal[1]) < 0.75:
+            continue
+        col = OBSTACLE_PALETTE[int(rng.integers(0, len(OBSTACLE_PALETTE)))]
+        if rng.random() < 0.65:
+            hx = float(rng.uniform(0.055, 0.22))
+            hy = float(rng.uniform(0.055, 0.22))
+            hz = float(rng.uniform(0.06, 0.19))
+            yaw = float(rng.uniform(-1.2, 1.2))
+            ob = dict(kind="box", x=x, y=y, half=(hx, hy, hz), yaw=yaw, rgba=col)
+            rad = math.hypot(hx, hy)
+        else:
+            r = float(rng.uniform(0.055, 0.20))
+            hz = float(rng.uniform(0.06, 0.19))
+            ob = dict(kind="cylinder", x=x, y=y, r=r, hz=hz, rgba=col)
+            rad = r
+        ok = True
+        for prev in obstacles[4:]:
+            prad = (math.hypot(prev["half"][0], prev["half"][1])
+                    if prev["kind"] == "box" else prev["r"])
+            if math.hypot(x - prev["x"], y - prev["y"]) < rad + prad + 0.18:
+                ok = False
+                break
+        if ok:
+            obstacles.append(ob)
+    # 非碰撞地面纹理块：草地/泥土/地砖等，全部可通行（测试不依赖固定地面颜色）
+    patches = []
+    for _ in range(int(rng.integers(4, 8))):
+        col = PATCH_PALETTE[int(rng.integers(0, len(PATCH_PALETTE)))]
+        patches.append(dict(x=float(rng.uniform(0.0, 5.0)), y=float(rng.uniform(-1.5, 1.5)),
+                            r=float(rng.uniform(0.25, 0.75)), rgba=col))
+    # 光照/地面基色随机
+    lighting = dict(
+        sun_diffuse=tuple(float(v) for v in rng.uniform(0.40, 0.62, 3)),
+        sun_ambient=tuple(float(v) for v in rng.uniform(0.18, 0.32, 3)),
+        sun_dir=(float(rng.uniform(0.15, 0.35)), float(rng.uniform(-0.45, -0.25)), -1.0),
+        fill_diffuse=tuple(float(v) for v in rng.uniform(0.10, 0.22, 3)),
+        sky_rgb1=tuple(float(v) for v in rng.uniform([0.35, 0.45, 0.55], [0.55, 0.65, 0.78])),
+        sky_rgb2=tuple(float(v) for v in rng.uniform(0.04, 0.10, 3)),
+        ground_rgb1=tuple(float(v) for v in rng.uniform(0.38, 0.62, 3)),
+        ground_rgb2=tuple(float(v) for v in rng.uniform(0.28, 0.50, 3)),
+        shadows=bool(rng.random() < 0.8),
+    )
+    return dict(seed=int(seed), start=start, goal=goal, obstacles=obstacles,
+                patches=patches, lighting=lighting, bounds=(PLAY_X, PLAY_Y))
+
+
+def _reachable(arena, margin=0.16, res=0.09):
+    """粗栅格 BFS 检查 start->goal 是否存在可行路径（考虑车体安全余量）。"""
+    xs = np.arange(PLAY_X[0] + 0.05, PLAY_X[1] - 0.05 + 1e-6, res)
+    ys = np.arange(PLAY_Y[0] + 0.05, PLAY_Y[1] - 0.05 + 1e-6, res)
+    XX, YY = np.meshgrid(xs, ys, indexing="ij")
+    blocked = obstacle_mask(arena, XX, YY, margin=margin)
+    block = {(i, j) for i in range(len(xs)) for j in range(len(ys)) if blocked[i, j]}
+
+    def nearest(p):
+        i = int(np.clip(round((p[0] - xs[0]) / res), 0, len(xs) - 1))
+        j = int(np.clip(round((p[1] - ys[0]) / res), 0, len(ys) - 1))
+        return i, j
+
+    s0, g0 = nearest(arena["start"]), nearest(arena["goal"])
+    if s0 in block or g0 in block:
+        return False
+    dq = collections.deque([s0])
+    seen = {s0}
+    while dq:
+        i, j = dq.popleft()
+        if (i, j) == g0:
+            return True
+        for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            ni, nj = i + di, j + dj
+            if 0 <= ni < len(xs) and 0 <= nj < len(ys) and (ni, nj) not in block and (ni, nj) not in seen:
+                seen.add((ni, nj))
+                dq.append((ni, nj))
+    return False
+
+
+def sample_arena(seed=0):
+    """确定性生成一个可达的无车道场地；若随机布局堵死则用偏移种子重采样。"""
+    for attempt in range(60):
+        sd = int(seed) + 7919 * attempt
+        arena = _gen_arena(sd)
+        # 墙内起点/终点不出界
+        if _reachable(arena):
+            arena["seed"] = int(seed)
+            return arena
+    raise RuntimeError(f"cannot sample reachable arena for seed={seed}")
+
+
+def build_arena_xml(arena, fovy=48.0, cam_pitch=0.10):
+    with open(XML_SRC, "r", encoding="utf-8") as f:
+        xml = f.read()
+    lg = arena["lighting"]
+    old_grid = 'rgb1="0.85 0.85 0.85" rgb2="0.70 0.70 0.70"'
+    new_grid = (f'rgb1="{lg["ground_rgb1"][0]:.3f} {lg["ground_rgb1"][1]:.3f} '
+                f'{lg["ground_rgb1"][2]:.3f}" rgb2="{lg["ground_rgb2"][0]:.3f} '
+                f'{lg["ground_rgb2"][1]:.3f} {lg["ground_rgb2"][2]:.3f}"')
+    if old_grid not in xml:
+        raise RuntimeError("ground checker texture pattern not found")
+    xml = xml.replace(old_grid, new_grid, 1)
+    # 相机：与 toycar_env 相同，装在 camera_lens 上
+    cam = (
+        f'<camera name="frontcam" pos="0.0120 0.0000 0.0000" '
+        f'xyaxes="0.000000 -1.000000 0.000000 0.000000 0.000000 1.000000" '
+        f'fovy="{float(fovy):.1f}"/>'
+    )
+    pat = r'<geom name="camera_lens"[^>]*/>'
+    if len(re.findall(pat, xml)) != 1:
+        raise RuntimeError("could not find camera_lens geom in toycar XML")
+    xml = re.sub(pat, lambda m: m.group(0) + "\n          " + cam, xml, count=1)
+
+    sun_cast = 'castshadow="true"' if lg["shadows"] else 'castshadow="false"'
+    geoms = [
+        f'<light name="sun" pos="0 0 4" dir="{lg["sun_dir"][0]:.4f} {lg["sun_dir"][1]:.4f} '
+        f'{lg["sun_dir"][2]:.4f}" directional="true" {sun_cast} '
+        f'diffuse="{lg["sun_diffuse"][0]:.3f} {lg["sun_diffuse"][1]:.3f} {lg["sun_diffuse"][2]:.3f}" '
+        f'ambient="{lg["sun_ambient"][0]:.3f} {lg["sun_ambient"][1]:.3f} {lg["sun_ambient"][2]:.3f}" '
+        f'specular="0.1 0.1 0.1"/>',
+        f'<light name="fill" pos="0 0 2" dir="-0.6 0.4 -1" directional="true" '
+        f'diffuse="{lg["fill_diffuse"][0]:.3f} {lg["fill_diffuse"][1]:.3f} {lg["fill_diffuse"][2]:.3f}" '
+        f'ambient="0.05 0.05 0.05" specular="0 0 0"/>',
+    ]
+    # 终点标记（非碰撞视觉圆盘）
+    gx, gy = arena["goal"]
+    geoms.append(
+        f'<geom name="goal_mark" type="cylinder" pos="{gx:.4f} {gy:.4f} 0.0020" '
+        f'size="0.14 0.002" rgba="0.10 0.85 0.30 1" contype="0" conaffinity="0"/>'
+    )
+    # 地面纹理块（非碰撞）
+    for k, pt in enumerate(arena["patches"]):
+        rgba = pt["rgba"]
+        geoms.append(
+            f'<geom name="patch_{k}" type="cylinder" pos="{pt["x"]:.4f} {pt["y"]:.4f} 0.0012" '
+            f'size="{pt["r"]:.4f} 0.001" rgba="{rgba[0]} {rgba[1]} {rgba[2]} {rgba[3]}" '
+            f'contype="0" conaffinity="0"/>'
+        )
+    # 障碍物 + 边界墙（可碰撞）
+    for k, ob in enumerate(arena["obstacles"]):
+        rgba = ob["rgba"]
+        if ob["kind"] == "box":
+            hx, hy, hz = ob["half"]
+            geoms.append(
+                f'<geom name="obs_{k}" type="box" pos="{ob["x"]:.4f} {ob["y"]:.4f} {hz:.4f}" '
+                f'euler="0 0 {ob.get("yaw", 0.0):.4f}" size="{hx:.4f} {hy:.4f} {hz:.4f}" '
+                f'rgba="{rgba[0]} {rgba[1]} {rgba[2]} {rgba[3]}" friction="0.85 0.05 0.001" condim="3"/>'
+            )
+        else:
+            geoms.append(
+                f'<geom name="obs_{k}" type="cylinder" pos="{ob["x"]:.4f} {ob["y"]:.4f} {ob["hz"]:.4f}" '
+                f'size="{ob["r"]:.4f} {ob["hz"]:.4f}" '
+                f'rgba="{rgba[0]} {rgba[1]} {rgba[2]} {rgba[3]}" friction="0.85 0.05 0.001" condim="3"/>'
+            )
+    xml = xml.replace("</worldbody>", "\n    " + "\n    ".join(geoms) + "\n  </worldbody>")
+    xml = xml.replace(
+        '<asset>', '<asset>\n    <texture type="skybox" name="skybox" builtin="gradient" '
+                   f'rgb1="{lg["sky_rgb1"][0]:.3f} {lg["sky_rgb1"][1]:.3f} {lg["sky_rgb1"][2]:.3f}" '
+                   f'rgb2="{lg["sky_rgb2"][0]:.3f} {lg["sky_rgb2"][1]:.3f} {lg["sky_rgb2"][2]:.3f}" '
+                   'width="512" height="3072"/>', 1
+    )
+    return xml
+
+
+class SpaceEnv:
+    """lane-free 空间环境；默认渲染分辨率 160x96（低延迟 RGB-D / 训练用）。"""
+    STEP_DT = 0.1
+
+    def __init__(self, seed=0, arena=None, render=True, width=160, height=96,
+                 fovy=48.0, cam_pitch=0.10):
+        self.arena = arena if arena is not None else sample_arena(seed)
+        self.seed = int(self.arena["seed"])
+        self.width, self.height = int(width), int(height)
+        self.cam_pitch = float(cam_pitch)
+        self.fovy = float(fovy)
+        xml = build_arena_xml(self.arena, fovy=fovy, cam_pitch=cam_pitch)
+        self.m = mujoco.MjModel.from_xml_string(xml)
+        self.d = mujoco.MjData(self.m)
+        self.dt = self.m.opt.timestep
+
+        def bid(name):
+            return mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_BODY, name)
+
+        def jid(name):
+            return mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_JOINT, name)
+
+        def gid(name):
+            return mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_GEOM, name)
+
+        def aid(name):
+            return mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_ACTUATOR, name)
+
+        self.CHASSIS = bid("chassis")
+        self.AXLE_D = self.m.jnt_dofadr[jid("axle")]
+        self.PAN_Q = self.m.jnt_qposadr[jid("pan_yaw")]
+        self.PAN_D = self.m.jnt_dofadr[jid("pan_yaw")]
+        self.CAM_Q = self.m.jnt_qposadr[jid("camera_pitch")]
+        self.STEER_L_Q = self.m.jnt_qposadr[jid("steer_L")]
+        self.STEER_R_Q = self.m.jnt_qposadr[jid("steer_R")]
+        self.ACT_L = aid("steer_L_act")
+        self.ACT_R = aid("steer_R_act")
+        self.TIRE_GEOMS = {gid(n) for n in ("tire_FL", "tire_FR", "tire_RL", "tire_RR")}
+        self.obstacle_geoms = set()
+        for g in range(self.m.ngeom):
+            nm = mujoco.mj_id2name(self.m, mujoco.mjtObj.mjOBJ_GEOM, g) or ""
+            if nm.startswith(("obs_",)):
+                self.obstacle_geoms.add(g)
+        self.car_geoms = set()
+        for g in range(self.m.ngeom):
+            b = int(self.m.geom_bodyid[g])
+            while b != 0:
+                if b == self.CHASSIS:
+                    self.car_geoms.add(g)
+                    break
+                b = int(self.m.body_parentid[b])
+        self.car_body_geoms = self.car_geoms - self.TIRE_GEOMS
+        self.ground_gid = gid("ground")
+        self.renderer = mujoco.Renderer(self.m, self.height, self.width) if render else None
+        self.time = 0.0
+        self.i_v = 0.0
+        self.u_ramp = 0.0
+        self._render_cache = None
+        self.reset()
+
+    # ---------- helpers ----------
+    def _apply(self, steer_s, throttle, pan_speed_cmd=0.0):
+        sl, sr = steering_cmd(steer_s)
+        self.d.ctrl[self.ACT_L] = sl
+        self.d.ctrl[self.ACT_R] = sr
+        w = float(self.d.qvel[self.AXLE_D])
+        if abs(throttle) < 1e-4:
+            tau = 0.0
+        else:
+            tau = throttle * TAU_STALL_AXLE - (TAU_STALL_AXLE / max(OMEGA0_AXLE, 1e-6)) * w
+            tau = float(np.clip(tau, -TAU_CURRENT_LIMIT, TAU_CURRENT_LIMIT))
+        self.d.qfrc_applied[self.AXLE_D] = tau
+        self.d.qfrc_applied[self.PAN_D] = 0.0
+        return tau
+
+    def _update_kin(self):
+        q = self.d.qpos
+        self.x, self.y, self.z = float(q[0]), float(q[1]), float(q[2])
+        w, qx, qy, qz = float(q[3]), float(q[4]), float(q[5]), float(q[6])
+        self.yaw = math.atan2(2.0 * (w * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz))
+        vx_w, vy_w = float(self.d.qvel[0]), float(self.d.qvel[1])
+        self.v_fwd = math.cos(self.yaw) * vx_w + math.sin(self.yaw) * vy_w
+        self.v_lat = -math.sin(self.yaw) * vx_w + math.cos(self.yaw) * vy_w
+        self.pan = float(q[self.PAN_Q])
+
+    def reset(self, x=None, y=None, yaw=0.0, settle=True):
+        sc = self.arena
+        if x is None:
+            x, y = sc["start"]
+            yaw = 0.0
+        mujoco.mj_resetData(self.m, self.d)
+        self.d.qpos[0] = float(x)
+        self.d.qpos[1] = float(y)
+        self.d.qpos[2] = 0.0
+        self.d.qpos[3] = math.cos(float(yaw) / 2.0)
+        self.d.qpos[4] = 0.0
+        self.d.qpos[5] = 0.0
+        self.d.qpos[6] = math.sin(float(yaw) / 2.0)
+        self.d.qpos[self.CAM_Q] = self.cam_pitch
+        self.d.qvel[:] = 0.0
+        self.time = 0.0
+        self.i_v = 0.0
+        self.u_ramp = 0.0
+        self._render_cache = None
+        if settle:
+            for _ in range(120):
+                self._apply(0.0, 0.0)
+                mujoco.mj_step(self.m, self.d)
+        mujoco.mj_forward(self.m, self.d)
+        self._update_kin()
+        return self.state()
+
+    def set_pose(self, x, y, yaw):
+        """直接摆放到指定位姿（用于离线数据集采样，不做物理沉降）。"""
+        self.reset(x=x, y=y, yaw=yaw, settle=False)
+
+    def state(self):
+        gx, gy = self.arena["goal"]
+        dist = math.hypot(gx - self.x, gy - self.y)
+        return {
+            "t": round(self.time, 3), "x": round(self.x, 4), "y": round(self.y, 4),
+            "yaw": round(self.yaw, 4), "v": round(self.v_fwd, 4),
+            "goal_x": gx, "goal_y": gy, "goal_dist": round(dist, 4),
+        }
+
+    def contacts(self):
+        obs_contact = False
+        chassis_ground = False
+        for i in range(self.d.ncon):
+            c = self.d.contact[i]
+            g1, g2 = int(c.geom1), int(c.geom2)
+            if (g1 in self.obstacle_geoms and g2 in self.car_geoms) or (
+                    g2 in self.obstacle_geoms and g1 in self.car_geoms):
+                obs_contact = True
+            if (g1 == self.ground_gid and g2 in self.car_body_geoms) or (
+                    g2 == self.ground_gid and g1 in self.car_body_geoms):
+                chassis_ground = True
+        return obs_contact, chassis_ground
+
+    def outlier(self):
+        bx, by = self.arena["bounds"]
+        return not (bx[0] <= self.x <= bx[1] and by[0] <= self.y <= by[1])
+
+    def step(self, steer=0.0, throttle=0.0):
+        steer = float(np.clip(steer, -1.0, 1.0))
+        throttle = float(np.clip(throttle, -1.0, 1.0))
+        n_steps = int(round(self.STEP_DT / self.dt))
+        lim = 3.0 * self.dt
+        max_cur = 0.0
+        for _ in range(n_steps):
+            # 软启动：与 toycar_env 一致，限制油门变化率
+            du = throttle - self.u_ramp
+            self.u_ramp += float(np.clip(du, -lim, lim))
+            tau = self._apply(steer, self.u_ramp)
+            max_cur = max(max_cur, motor_current(tau))
+            mujoco.mj_step(self.m, self.d)
+            self.time += self.dt
+        self._update_kin()
+        obs_contact, chassis_ground = self.contacts()
+        gx, gy = self.arena["goal"]
+        dist = math.hypot(gx - self.x, gy - self.y)
+        info = {
+            "t": round(self.time, 3),
+            "obs_contact": bool(obs_contact),
+            "chassis_contact": bool(chassis_ground),
+            "collision": bool(obs_contact or chassis_ground),
+            "out_of_bounds": bool(self.outlier()),
+            "reached_goal": bool(dist <= GOAL_RADIUS),
+            "goal_dist": round(dist, 4),
+            "peak_current_A": round(max_cur, 3),
+        }
+        return self.state(), info
+
+    # ---------- rendering ----------
+    def _ensure_renderer(self):
+        if self.renderer is None:
+            self.renderer = mujoco.Renderer(self.m, self.height, self.width)
+        return self.renderer
+
+    def render(self):
+        key = round(float(self.time), 6)
+        if self._render_cache is not None and self._render_cache[0] == key:
+            return self._render_cache[1]
+        r = self._ensure_renderer()
+        r.update_scene(self.d, camera="frontcam")
+        img = r.render().copy()
+        self._render_cache = (key, img)
+        return img
+
+    def render_depth(self):
+        r = self._ensure_renderer()
+        r.update_scene(self.d, camera="frontcam")
+        r.enable_depth_rendering()
+        depth = r.render().copy()
+        r.disable_depth_rendering()
+        return depth.astype(np.float32)
+
+    def camera_extrinsics(self):
+        cid = mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_CAMERA, "frontcam")
+        mujoco.mj_forward(self.m, self.d)
+        pos = np.array(self.d.cam_xpos[cid], dtype=np.float32)
+        rot = np.array(self.d.cam_xmat[cid], dtype=np.float32).reshape(3, 3)
+        return pos, rot, float(self.m.cam_fovy[cid])
+
+    def close(self):
+        if self.renderer is not None:
+            try:
+                self.renderer.close()
+            except Exception:
+                pass
+            self.renderer = None
+
+
+if __name__ == "__main__":
+    # 快速冒烟：渲染一帧 RGB/深度并打印深度统计
+    env = SpaceEnv(seed=0, render=True)
+    env.reset()
+    img = env.render()
+    depth = env.render_depth()
+    print("arena", env.arena["seed"], "goal", env.arena["goal"], "n_obs", len(env.arena["obstacles"]))
+    print("rgb", img.shape, img.dtype, "depth", depth.shape, float(depth.min()), float(depth.max()),
+          float(np.median(depth)))
+    pos, rot, fy = env.camera_extrinsics()
+    print("cam", pos, "fovy", fy)
+    env.close()

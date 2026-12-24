@@ -1,0 +1,143 @@
+{
+  "tag": "space_eval_rgb_v1",
+  "modes": [
+    "rgb"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "rows": [
+    {
+      "scene": "seed0",
+      "mode": "rgb",
+      "seed": 0,
+      "end_reason": "collision",
+      "safe": false,
+      "time_s": 15.4,
+      "goal_dist": 2.023,
+      "min_clearance_m": 0.247,
+      "peak_current_A": 0.821,
+      "elapsed_s": 5.21
+    },
+    {
+      "scene": "seed1",
+      "mode": "rgb",
+      "seed": 1,
+      "end_reason": "collision",
+      "safe": false,
+      "time_s": 7.9,
+      "goal_dist": 3.277,
+      "min_clearance_m": 0.186,
+      "peak_current_A": 0.489,
+      "elapsed_s": 3.24
+    },
+    {
+      "scene": "seed2",
+      "mode": "rgb",
+      "seed": 2,
+      "end_reason": "collision",
+      "safe": false,
+      "time_s": 17.6,
+      "goal_dist": 1.449,
+      "min_clearance_m": 0.317,
+      "peak_current_A": 0.652,
+      "elapsed_s": 6.9
+    },
+    {
+      "scene": "seed3",
+      "mode": "rgb",
+      "seed": 3,
+      "end_reason": "collision",
+      "safe": false,
+      "time_s": 16.5,
+      "goal_dist": 1.716,
+      "min_clearance_m": 0.247,
+      "peak_current_A": 0.716,
+      "elapsed_s": 6.32
+    },
+    {
+      "scene": "seed4",
+      "mode": "rgb",
+      "seed": 4,
+      "end_reason": "collision",
+      "safe": false,
+      "time_s": 7.5,
+      "goal_dist": 3.619,
+      "min_clearance_m": 0.0,
+      "peak_current_A": 1.09,
+      "elapsed_s": 2.74
+    },
+    {
+      "scene": "seed5",
+      "mode": "rgb",
+      "seed": 5,
+      "end_reason": "collision",
+      "safe": false,
+      "time_s": 20.9,
+      "goal_dist": 1.065,
+      "min_clearance_m": 0.186,
+      "peak_current_A": 0.599,
+      "elapsed_s": 7.96
+    },
+    {
+      "scene": "seed6",
+      "mode": "rgb",
+      "seed": 6,
+      "end_reason": "collision",
+      "safe": false,
+      "time_s": 11.0,
+      "goal_dist": 2.602,
+      "min_clearance_m": 0.317,
+      "peak_current_A": 1.0,
+      "elapsed_s": 4.15
+    },
+    {
+      "scene": "seed7",
+      "mode": "rgb",
+      "seed": 7,
+      "end_reason": "reached_goal",
+      "safe": true,
+      "time_s": 35.8,
+      "goal_dist": 0.214,
+      "min_clearance_m": 0.0,
+      "peak_current_A": 0.195,
+      "elapsed_s": 13.53
+    },
+    {
+      "scene": "seed8",
+      "mode": "rgb",
+      "seed": 8,
+      "end_reason": "collision",
+      "safe": false,
+      "time_s": 10.2,
+      "goal_dist": 2.942,
+      "min_clearance_m": 0.317,
+      "peak_current_A": 0.992,
+      "elapsed_s": 4.03
+    },
+    {
+      "scene": "seed9",
+      "mode": "rgb",
+      "seed": 9,
+      "end_reason": "collision",
+      "safe": false,
+      "time_s": 7.9,
+      "goal_dist": 3.495,
+      "min_clearance_m": 0.186,
+      "peak_current_A": 0.609,
+      "elapsed_s": 3.13
+    }
+  ],
+  "elapsed_s": 57.21,
+  "safe_rgb": 1,
+  "n_rgb": 10
+}
