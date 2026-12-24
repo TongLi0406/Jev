@@ -49,11 +49,22 @@ def main():
     ap.add_argument("--deg-min", type=float, default=50.0)
     ap.add_argument("--deg-max", type=float, default=140.0)
     ap.add_argument("--merge-m", type=float, default=120.0)
+    ap.add_argument("--min-spacing-m", type=float, default=0.0,
+                    help="if >0 keep only turns at least this far apart (largest turn in each window)")
     ap.add_argument("--block-m", type=float, default=60.0)
     ap.add_argument("--out", default="data/osm/blocks.json")
     args = ap.parse_args()
     route = json.load(open(args.route, encoding="utf-8"))
     turns = pick_turns(route["turns"], args.prefix_m, args.deg_min, args.deg_max, args.merge_m)
+    if args.min_spacing_m > 0 and turns:
+        spaced = []
+        for t in turns:
+            if spaced and t["dist_along_m"] - spaced[-1]["dist_along_m"] < args.min_spacing_m:
+                if abs(t["deg"]) > abs(spaced[-1]["deg"]):
+                    spaced[-1] = t
+            else:
+                spaced.append(t)
+        turns = spaced
     seq = build_blocks(turns, args.prefix_m, args.block_m)
     out = {
         "source": args.route,

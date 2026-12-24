@@ -30,6 +30,14 @@ LONG_HORIZON = 100000
 # first 1.6 km converted by osm_to_blocks.py: 5 real turns -> 5 Curve blocks, 26 blocks total.
 # Synthetic PG blocks approximating the real turn order/spacing, NOT exact GIS geometry.
 OSM_ANTING_SMOKE = "SSSSCSSSSSSSSCSSCSCSSCSSSS"
+# Real OSM Anting loop prefix 7.2 km (osm_to_blocks.py --prefix-m 7200 --min-spacing-m 1300):
+# 4 real turns at ~1.35/3.62/5.22/6.89 km -> 121 blocks, ~7.55 km. Longer real snippets with more
+# turns made MetaDrive's big-map generator stall, so the 1 h real-turn scenario uses this validated
+# 7.55 km segment with a reduced cruise speed (2.15 m/s) to fill a full 3600 s episode.
+OSM_ANTING_LONG = (
+    "SSSSSSSSSSSSSSSSSSSSSSCSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSCSSSSSSSSSSSSSSSSSSSSSSSSS"
+    "SCSSSSSSSSSSSSSSSSSSSSSSSSSSSCSSSSS"
+)
 
 SCENARIOS = {
     "dev": {"seeds": DEV_SEEDS, "traffic": 0.3, "max_steps": 300},
@@ -48,6 +56,13 @@ SCENARIOS = {
         "seeds": [400], "traffic": 0.3, "max_steps": LONG_1H_STEPS,
         "map": ANTING_LONG, "horizon": LONG_HORIZON, "continuous": True, "local_traffic": True,
         "speed_limit": 4.3,
+    },
+    # Real OSM-derived Anting segment with 4 real turns (~7.55 km); lower speed (2.15 m/s) so the
+    # continuous episode spans ~1 hour.
+    "anting_osm_1h": {
+        "seeds": [400], "traffic": 0.3, "max_steps": LONG_1H_STEPS,
+        "map": OSM_ANTING_LONG, "horizon": LONG_HORIZON, "continuous": True, "local_traffic": True,
+        "speed_limit": 2.15,
     },
     "anting_1h_dense": {
         "seeds": [400], "traffic": 0.5, "max_steps": LONG_1H_STEPS,
