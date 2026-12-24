@@ -9,11 +9,11 @@
   "safe": 1,
   "crashes": [],
   "out_of_road": [],
-  "mean_dist_m": 7575.8,
-  "mean_path_m": 14024.8,
+  "mean_dist_m": 7449.6,
+  "mean_path_m": 14945.1,
   "hit_by_other": 0,
   "collision_events": 0,
-  "duration_s": 3600.0,
-  "elapsed_s": 5515.2,
+  "duration_s": 3564.3,
+  "elapsed_s": 5648.5,
   "failure_ctx": {}
 }
