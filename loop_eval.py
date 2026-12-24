@@ -142,7 +142,7 @@ def run_seed(policy, seed, traffic, max_steps, model=None, checkpoint=None, fram
         flags = {k: bool(info.get(k)) for k in CRASH_KEYS}
         final_st = extract_state(env)
         crash_ctx = None
-        if flags.get("crash") or collision_events:
+        if flags.get("crash") or collision_events or not (flags["out_of_road"] is False):
             partner = collision_partner(env, final_st)
             crash_ctx = {
                 "step": step, "state": final_st, "near": _near_objects(env, 6),

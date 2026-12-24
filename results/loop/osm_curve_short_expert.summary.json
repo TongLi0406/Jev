@@ -1,0 +1,19 @@
+{
+  "tag": "osm_curve_short_expert",
+  "policy": "expert",
+  "checkpoint": null,
+  "scenario": "osm_curve_short",
+  "traffic": 0.3,
+  "max_steps": 3000,
+  "n": 1,
+  "safe": 1,
+  "crashes": [],
+  "out_of_road": [],
+  "mean_dist_m": 634.8,
+  "mean_path_m": 637.1,
+  "hit_by_other": 0,
+  "collision_events": 0,
+  "duration_s": 300.0,
+  "elapsed_s": 91.2,
+  "failure_ctx": {}
+}

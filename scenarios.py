@@ -57,6 +57,11 @@ SCENARIOS = {
         "map": ANTING_LONG, "horizon": LONG_HORIZON, "continuous": True, "local_traffic": True,
         "speed_limit": 4.3,
     },
+    # Short targeted curve test replicating the OSM 3rd turn (block #87, ~63 deg right curve).
+    "osm_curve_short": {
+        "seeds": [400], "traffic": 0.3, "max_steps": 3000, "map": "SSSSSSSSSSCCSSSSSSSSSS",
+        "horizon": LONG_HORIZON, "continuous": True, "local_traffic": True, "speed_limit": 2.15,
+    },
     # Real OSM-derived Anting segment with 4 real turns (~7.55 km); lower speed (2.15 m/s) so the
     # continuous episode spans ~1 hour.
     "anting_osm_1h": {

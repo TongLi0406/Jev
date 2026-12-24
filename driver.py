@@ -89,10 +89,19 @@ class LaneDriver:
             # Inside a junction/curve follow the lane the vehicle is actually on, so a lane
             # change (or drift) there still tracks a valid curve instead of the stale route lane.
             base = v.lane
+        in_curve, near_curve = lane_geometry(self.env, pre_dist=25.0)
         delta = LANE_CHANGE_DELTA.get(choice, 0)
-        if delta:
+        if delta and not (in_curve or near_curve):
             self.change_target_idx = int(base.index[-1]) + delta
             self.change_age = 0
+        elif delta:
+            # No lane changes inside/near curves or junctions (traffic rule + keeps the car on
+            # the curved lane); ignore the request instead of initiating an unsafe maneuver.
+            self.change_target_idx = None
+        if self.change_target_idx is not None and (in_curve or near_curve):
+            # Abort an unfinished lane change when entering a curve rather than steering toward
+            # a stale straight-lane target while the road bends.
+            self.change_target_idx = None
         pending = self._pending_lane()
         if pending is not None:
             # Gentle lane change: aim for a bounded lateral approach speed toward the target

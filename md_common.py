@@ -34,11 +34,17 @@ OPTION_MAP = {
 
 
 def make_env(seed=100, traffic=0.2, with_idm=True, num_scenarios=1, map_config=None, horizon=400,
-             crash_done=True):
+             crash_done=True, vehicle_config=None, speed_limit=None):
+    vcfg = {"image_source": "rgb_camera"}
+    if vehicle_config:
+        vcfg.update(vehicle_config)
+        if vcfg.get("vehicle_model") == "toycar":
+            from toy_sim import register_toycar_vehicle
+            register_toycar_vehicle()
     cfg = {
         "use_render": False,
         "image_observation": True,
-        "vehicle_config": {"image_source": "rgb_camera"},
+        "vehicle_config": vcfg,
         "sensors": {"rgb_camera": (RGBCamera, IMG_W, IMG_H)},
         "traffic_density": traffic,
         "num_scenarios": num_scenarios,
