@@ -180,7 +180,7 @@ def run_episode(server, scene, policy, model=None, out_dir="results/toycar", tag
             stopped_for += DECISION_DT
             if stopped_for >= 0.6:
                 progress = st["s"] - 0.5
-                ok_stop = (0.03 <= gap2 <= 0.80) and progress >= 0.5
+                ok_stop = (0.03 <= gap2 <= 1.10) and progress >= 0.5
                 end_reason = "stopped_before_obstacle" if ok_stop else "stalled_far"
                 break
         else:

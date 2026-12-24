@@ -721,9 +721,10 @@ OPT_DESC = {
     "nudge_right": "向右小幅转动方向盘，保持车速（轻微右偏）",
 }
 # throttle is open-loop like MetaDrive's discrete options, rescaled to the toycar motor
-# (full throttle ~0.23 m/s; 0.65 -> ~0.15 m/s, 0.90 -> ~0.20 m/s)
+# (full throttle ~0.23-0.24 m/s; keep_lane 0.65 -> ~0.17 m/s, accelerate 0.75 -> ~0.19 m/s
+#  so the discrete accelerate option no longer overshoots into a coast/accelerate 2-cycle)
 OPT_THROTTLE = {
-    "keep_lane": 0.65, "accelerate": 0.90, "coast": 0.0, "brake": -0.8,
+    "keep_lane": 0.65, "accelerate": 0.75, "coast": 0.0, "brake": -0.8,
     "nudge_left": 0.60, "nudge_right": 0.60,
 }
 # lateral bias target (+ right), 0.6 m lane: ~18% of lane width, same relative scale as

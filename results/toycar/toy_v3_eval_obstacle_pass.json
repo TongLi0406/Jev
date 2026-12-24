@@ -1,0 +1,31 @@
+{
+  "scene": "obstacle_pass",
+  "policy": "jev",
+  "tag": "toy_v3_eval",
+  "seed": 0,
+  "end_reason": "arrive_dest",
+  "safe": true,
+  "decisions": 102,
+  "time_s": 30.6,
+  "dist_s_m": 4.901,
+  "path_m": 5.4,
+  "max_abs_lat_m": 0.1113,
+  "mean_abs_lat_m": 0.0838,
+  "final_lat_m": -0.11,
+  "min_obstacle_gap_m": 0.186,
+  "final_obstacle_gap_m": null,
+  "max_speed_mps": 0.1997,
+  "collisions": 0,
+  "first_collision_t": null,
+  "out_of_road_t": null,
+  "max_peak_current_A": 0.244,
+  "max_servo_force_Nm": 0.1147,
+  "choices": {
+    "accelerate": 1,
+    "keep_lane": 15,
+    "nudge_left": 86
+  },
+  "latency_ms_median": 329.4,
+  "elapsed_s": 39.5,
+  "frames": 103
+}

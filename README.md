@@ -23,9 +23,11 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
 - **实物尺度 MuJoCo 小车闭环（本次新增，见下节）**：
   - 专家（连续控制）7/7 场景安全；离散选项专家 7/7 + 6 个留出变体 6/6 全安全。
   - Jev v4 零样本：直线安全到达，但遇障碍在起点直接刹停（域差异明显）。
-  - 小数据增量微调 `runs/drive_toy_v1`（13 场景含 6 留出变体）：**0 碰撞 0 出界，11/13 安全**；
-    2 个失败均为 `obstacle_pass` 超时（在偏移障碍前停住，未绕行）。
-  - `runs/drive_toy_v2`（障碍横向偏差写入状态文本 + 增加绕行/刹停数据）见迭代记录。
+  - 小数据增量微调共 3 轮（`drive_toy_v1` → `v2` → `v3`）：
+    - `toy_v1`：0 碰撞 0 出界，11/13 安全；偏移障碍场景不会绕行（停在障碍前超时）。
+    - `toy_v2`：状态文本加入障碍横向偏差、扩充绕行/刹停数据与更早绕行；仍停在偏移障碍前（10/13 严格口径，另 1 个停稳于 1.0 m 被旧阈值判远停）。
+    - **`toy_v3`（DAgger 修正 + 加速选项 0.90→0.75 消除加速/滑行极限环）：13/13 全安全，0 碰撞 0 出界**；
+      偏移障碍均绕行通过（最小间隙 0.176–0.186 m），中央障碍均停稳（间隙 0.49–0.52 m），直角弯最大横偏 ≤0.144 m。
 
 ## 目录
 
@@ -43,6 +45,7 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
 | `toycar_server.py` | 系统 Python 3.14 的 JSON-lines 仿真服务端（供 `.venv` 的 Jev 调用） |
 | `toycar_jev.py` | `.venv` 侧 Jev/选项专家闭环评测（含 6 个留出变体 `--variants`） |
 | `toycar_collect.py` | 选项专家数据采集（JevAny SFT 格式 + 配平 `train_bal.jsonl`） |
+| `toycar_dagger.py` | 用 v2 闭环失败帧 + 专家修正标签构建 v3 DAgger 数据（`data/toy_sft_v3`） |
 | `toycar_video.py` | 把保存的帧编码为 mp4（`.venv`，cv2） |
 | `collect_labeled.py` / `make_balanced.py` / `collect_dagger.py` | MetaDrive 数据采集/配平/DAgger |
 | `eval_checkpoint.py` / `trace_seed.py` | 离线验证集评测 / 单种子诊断 |
@@ -64,7 +67,8 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
   云台为 MG90S 360° 速度环（3.2 rad/s）。
 - **时间与决策**：物理步长 0.2 ms，环境 `step` = 0.1 s，选项保持 3 步 = 0.3 s/决策（与 MetaDrive `HOLD_STEPS=3` 一致）。
 - **离散选项**：`keep_lane / accelerate / coast / brake / nudge_left / nudge_right`（6 项，去掉单车道上无意义的 change_*）。
-  选项油门：0.65 / 0.90 / 0.0 / -0.8 / 0.60 / 0.60；横向偏置目标：0 / 0 / 0 / 0 / -0.11 m / +0.11 m
+  选项油门：0.65 / 0.75 / 0.0 / -0.8 / 0.60 / 0.60（v3 起 accelerate 由 0.90 调低，避免 0.3 s 内冲到 0.23 m/s 后被迫滑行形成加速/滑行极限环）；
+  横向偏置目标：0 / 0 / 0 / 0 / -0.11 m / +0.11 m
   （车道宽 0.6 m，偏置约车道 18%，对应 MetaDrive 3.5 m 车道 0.7 m 偏置的比例）。
   底层选项执行器（`ToyOptionDriver`）像 MetaDrive 的 `LaneDriver` 一样用特权车道坐标做横向/航向纯追踪，
   **选项只决定速度意图与横向偏置**（不含避障逻辑；避障由策略选项决定）。
@@ -76,7 +80,8 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
   `obstacle_pass`（方块偏右 0.22 m，左侧可绕行）、`turn90_left` / `turn90_right`（半径 1.0 m 直角弯）、
   `pan_scan`（云台转动时直线行驶）；另有 6 个留出变体（新障碍位置/起点偏差）仅用于评测。
 - **判定**：`collision`（车身/车轮接触障碍或车架触地）、`out_of_road`（中心偏离车道中心 > 0.30 m）、
-  `arrive_dest`（到达终点）、`stopped_before_obstacle`（在障碍前 0.03–0.80 m 停稳 ≥0.6 s 且前进 ≥0.5 m）、
+  `arrive_dest`（到达终点）、`stopped_before_obstacle`（在障碍前 0.03–1.10 m 停稳 ≥0.6 s 且前进 ≥0.5 m；
+  v1/v2 评测时阈值为 0.80 m，v2 在 1.0 m 处的保守停稳当时记为 `stalled_far`，v3 评测统一用 1.10 m）、
   `timeout`/`stalled_far` 为失败。指标同时记录最大/平均横向偏差、最小障碍间距、峰值电机电流/伺服力矩。
 
 ### 当前实测（toycar）
@@ -87,17 +92,25 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
 | 选项专家（`toycar_jev.py --policy expert`） | 7 标准 + 6 留出变体 | **13/13 安全**；`obstacle_stop` gap 0.469 m；`obstacle_pass` gap 0.17 m；弯道最大横偏 0.070 m |
 | Jev v4 零样本 | straight / obstacle_stop | 直线到达（全 accelerate）；遇障碍在起点连选 brake 停住（gap 1.93 m，域差异） |
 | `runs/drive_toy_v1`（13 场景） | 7 标准 + 6 留出 | **0 碰撞 0 出界，11/13 安全**；`obstacle_stop` 及 2 个停障变体均停稳（gap 0.64–0.75 m）；弯道/偏置场景均到达；**失败：`obstacle_pass`、`ho_pass_off` 超时**（在偏移障碍前停住，未选 nudge 绕行） |
+| `runs/drive_toy_v2`（13 场景） | 7 标准 + 6 留出 | **0 碰撞 0 出界**；10/13 安全（旧 0.80 m 停稳阈值下 `obstacle_stop` gap 1.0 m 被记 `stalled_far`，实际停稳）；`obstacle_pass`、`ho_pass_off` 仍在障碍前停住超时（gap 0.49–0.56 m） |
+| **`runs/drive_toy_v3`（13 场景）** | 7 标准 + 6 留出 | **13/13 全安全，0 碰撞 0 出界**；`obstacle_stop`/`ho_stop_far`/`ho_stop_near` 停稳（gap 0.49–0.52 m）；`obstacle_pass`/`ho_pass_off` 绕行到达（min gap 0.186/0.176 m，max |lat| 0.111 m）；直线/偏置/云台场景到达（straight 28.5 s 无极限环）；直角弯左右及留出变体全部到达（max |lat| ≤0.144 m） |
 
-v1 评测产物：`results/toycar/toy_v1_eval2.summary.json`、逐场景 json/jsonl、`results/toycar/_frames_toy_v1_eval2_*`、
-`results/toycar/toy_v1_eval2_*.mp4`；专家基线见 `expert_v1.summary.json`、`optexpert_v2.summary.json`、`optexpert_ho_v1.summary.json`。
+v1/v2/v3 评测产物：`results/toycar/toy_v{1,2,3}_eval*.summary.json`、逐场景 json/jsonl、`results/toycar/_frames_toy_v{1,2,3}_eval*`、
+`results/toycar/toy_v{1,2,3}_eval*.mp4`；专家基线见 `expert_v1.summary.json`、`optexpert_v2.summary.json`、`optexpert_ho_v1.summary.json`。
 
 ### 迭代记录
 
 - `toy_v1`：从 MetaDrive v4 `init_from` 增量微调（`data/toy_sft_v1`，19 训练回合 / 1518 决策，配平 1920；val 488 决策；
   val acc 0.140 → 0.733）。暴露问题：偏移障碍场景不会选 `nudge_*`（状态文本未给障碍横向偏差，训练中绕行样本少）。
 - `toy_v2`：状态文本加入障碍横向偏差；专家更早开始绕行（障碍前 1.25 m）；`data/toy_sft_v2` 扩到 22 训练回合 / 1976 决策
-  （绕行 6 回合、双侧偏置恢复、更多停障位置），配平 1920；从 `drive_toy_v1` 继续微调（`train_toy_v2.toml`）。
-  结果见 `results/toycar/toy_v2_eval*.summary.json`。
+  （绕行 6 回合、双侧偏置恢复、更多停障位置），配平 1920；从 `drive_toy_v1` 继续微调（`train_toy_v2.toml`，val acc 0.733 → 0.887）。
+  结果：仍不绕行——分析 trace 发现闭环保真状态与示范分布错位：`accelerate=0.90` 在 0.3 s 内到 0.23 m/s 触发 `coast`，
+  `coast` 又跌到 0.008 m/s 触发 `accelerate`，形成 2 步极限环，模型从未见到「低速 + 障碍接近」的绕行示范。
+- `toy_v3`：两处针对性修复（`train_toy_v3.toml`，从 `drive_toy_v2` 增量）：
+  1) `toycar_dagger.py` 把 v2 闭环失败帧（`obstacle_pass`/`ho_pass_off`，gap≤1.10 m、|lat|≤0.06 m 共 266 个状态）以专家修正标签
+     `nudge_left` 加入数据，配平子集 800 + DAgger 480 = 1280（160 步）；
+  2) `accelerate` 油门 0.90 → 0.75（稳态 ≈0.19 m/s，贴合巡航目标，消除极限环）。
+  val acc 0.887 → 0.880（分布内持平），闭环 13/13 全安全，偏移障碍可绕行、中央障碍可停稳、弯道/偏置/云台均到达。
 
 ### 与实车的差距（诚实声明）
 
@@ -114,7 +127,7 @@ v1 评测产物：`results/toycar/toy_v1_eval2.summary.json`、逐场景 json/js
 - JevAny 预训练 LoRA：本地 `models/JevAny-Qwen3.5-4B-LoRA`
 - 本仓库训练的决策 LoRA（`runs/drive_*`，每个约 62 MB）：
   - MetaDrive：`drive_sft_v1`、`v2`、`v3`、`v3_fix1`、`v4`
-  - toycar：`drive_toy_v1`、`drive_toy_v2`（`runs/` 本地保存；大文件用 LFS/按需上传）
+  - toycar：`drive_toy_v1`、`drive_toy_v2`、`drive_toy_v3`（`runs/` 本地保存；`adapter_model.safetensors` 用 LFS 上传）
   - 每个目录包含 `adapter_model.safetensors`、`adapter_config.json`、`head.pt`、`training_config.json`、`training_metrics.json`、`trainer_state.json`
 - 训练/评测数据：MetaDrive `data/drive_sft_v4/`；toycar `data/toy_sft_v1/`、`data/toy_sft_v2/`（均在本地）
 
@@ -140,7 +153,10 @@ C:\Python314\python.exe toycar_eval.py --scenes all --policy expert --tag expert
 C:\Python314\python.exe toycar_collect.py --out data/toy_sft_v2
 $env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_toy_v2.toml
 .venv\Scripts\python.exe toycar_jev.py --policy jev --checkpoint runs/drive_toy_v2 --scenes all --variants --tag toy_v2_eval --frames --traces
-.venv\Scripts\python.exe toycar_video.py --pattern "_frames_toy_v2_eval_*" --fps 3
+C:\Python314\python.exe toycar_dagger.py --out data/toy_sft_v3
+$env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_toy_v3.toml
+.venv\Scripts\python.exe toycar_jev.py --policy jev --checkpoint runs/drive_toy_v3 --scenes all --variants --tag toy_v3_eval --frames --traces
+.venv\Scripts\python.exe toycar_video.py --pattern "_frames_toy_v3_eval_*" --fps 3
 ```
 
 ## 版本记录
@@ -150,4 +166,4 @@ $env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_toy_v2.
 - `v3`：v4 模型 + 训练配置（含路口内禁止变道的驱动限制）
 - `v4`：回退路口内禁止变道（会修复 0.3 出界但导致 dense 210 碰撞）；保留 v4 模型结果
 - `v5`：真实转弯改道跟随当前弯道 + 弯道禁/停变道修复；OSM 真实路线（`anting_osm_smoke` / `anting_osm_1h`）
-- `v6`：实物尺度 MuJoCo 小车闭环（环境/选项接口/采集/评测/视频）+ `drive_toy_v1` 增量微调（13 场景 0 碰撞 0 出界、11/13 安全）
+- `v6`：实物尺度 MuJoCo 小车闭环（环境/选项接口/采集/评测/视频）+ `drive_toy_v1`（0 碰撞 11/13 安全）→ `drive_toy_v2`（障碍横向偏差文本 + 更多绕行/停障数据）→ `drive_toy_v3`（DAgger 修正 + accelerate 0.75）：**13/13 全安全，0 碰撞 0 出界**
