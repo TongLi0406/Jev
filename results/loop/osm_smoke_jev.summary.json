@@ -1,0 +1,19 @@
+{
+  "tag": "osm_smoke_jev",
+  "policy": "jev",
+  "checkpoint": "runs/drive_sft_v4",
+  "scenario": "anting_osm_smoke",
+  "traffic": 0.3,
+  "max_steps": 1800,
+  "n": 1,
+  "safe": 1,
+  "crashes": [],
+  "out_of_road": [],
+  "mean_dist_m": 668.1,
+  "mean_path_m": 736.0,
+  "hit_by_other": 0,
+  "collision_events": 0,
+  "duration_s": 180.0,
+  "elapsed_s": 280.7,
+  "failure_ctx": {}
+}
