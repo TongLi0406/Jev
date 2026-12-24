@@ -16,6 +16,7 @@ import time
 from collections import Counter
 
 from jev_local import build_request, load_model
+from toycar_domain import sample_domain
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SYS_PY = r"C:\Python314\python.exe"
@@ -80,17 +81,18 @@ class ToyServer:
 
 def run_episode(server, scene, policy, model=None, out_dir="results/toycar", tag="run",
                 frames=True, max_time=None, seed=0, max_decisions=1400, fovy=48.0, cam_pitch=0.10,
-                over=None, label=None, percept=False, pan_gain=0.97):
+                over=None, label=None, percept=False, pan_gain=0.97, domain=None):
     ep_name = label or scene
     ep_tag = f"{tag}_{ep_name}"
     frames_dir = os.path.join(out_dir, "_frames_" + ep_tag)
     if frames:
         os.makedirs(frames_dir, exist_ok=True)
     frame_path = os.path.join(frames_dir, "d00000.png") if frames else None
+    eff_pan_gain = pan_gain if domain is None else float(domain["pan_gain"])
     resp = server.call({
         "cmd": "reset", "scene": scene, "over": over, "render": bool(frames), "fovy": fovy,
         "cam_pitch": cam_pitch, "seed": seed, "frame": frame_path,
-        "percept": bool(percept), "pan_gain": pan_gain,
+        "percept": bool(percept), "pan_gain": eff_pan_gain, "domain": domain,
     })
     st = resp["state"]
     info = resp["info"]
@@ -250,6 +252,10 @@ def run_episode(server, scene, policy, model=None, out_dir="results/toycar", tag
             "obs_lat_m": _stat(est_err["obs_lat"]),
             "pan_rad": _stat(est_err["pan"]),
         }
+    if domain is not None:
+        result["domain"] = {"level": domain["level"], "seed": domain["seed"],
+                            "pan_gain": round(eff_pan_gain, 4),
+                            "latency_s": round(float(domain["latency_s"]), 4)}
     return result, trace
 
 
@@ -271,11 +277,20 @@ def main():
                     help="sensor-only mode: state text + option executor use camera+IMU estimates")
     ap.add_argument("--pan-gain", type=float, default=0.97,
                     help="dead-reckoned pan rate gain factor (no pan angle feedback)")
+    ap.add_argument("--domain", choices=["none", "mild", "hard"], default="none",
+                    help="perception/control domain randomisation level")
+    ap.add_argument("--dr-seed", type=int, default=0, help="domain randomisation seed")
     args = ap.parse_args()
 
     names = ALL_SCENES if args.scenes == "all" else ([s.strip() for s in args.scenes.split(",")] if args.scenes and args.scenes != "none" else [])
     tag = args.tag or f"{args.policy}_toy_v1"
     os.makedirs(args.out, exist_ok=True)
+    domain = sample_domain(args.domain, args.dr_seed)
+    if domain is not None:
+        print("domain", json.dumps({"level": domain["level"], "seed": domain["seed"],
+                                    "pan_gain": round(domain["pan_gain"], 4),
+                                    "latency_s": round(domain["latency_s"], 4),
+                                    "imu": domain["imu"]}, ensure_ascii=False), flush=True)
     model = None
     if args.policy == "jev":
         model = load_model(adapter=args.checkpoint)
@@ -294,7 +309,7 @@ def main():
                 frames=args.frames, max_time=args.max_time, max_decisions=args.max_decisions,
                 fovy=args.fovy, cam_pitch=args.cam_pitch,
                 over=overrides.get(label), label=label,
-                percept=args.percept, pan_gain=args.pan_gain,
+                percept=args.percept, pan_gain=args.pan_gain, domain=domain,
             )
             with open(os.path.join(args.out, f"{tag}_{label}.json"), "w", encoding="utf-8") as f:
                 json.dump(res, f, ensure_ascii=False, indent=2)
@@ -319,6 +334,12 @@ def main():
         "safe": sum(1 for r in rows if r["safe"]),
         "elapsed_s": round(time.time() - t0, 1), "rows": rows,
     }
+    if domain is not None:
+        summary["domain"] = {"level": domain["level"], "seed": domain["seed"],
+                             "pan_gain": round(float(domain["pan_gain"]), 4),
+                             "latency_s": round(float(domain["latency_s"]), 4),
+                             "imu": domain["imu"],
+                             "visual": domain["visual"]}
     with open(os.path.join(args.out, tag + ".summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
     print("SUMMARY", json.dumps({k: v for k, v in summary.items() if k != "rows"}, ensure_ascii=False), flush=True)

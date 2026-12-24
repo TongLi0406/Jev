@@ -1,0 +1,61 @@
+{
+  "scene": "turn90_right",
+  "policy": "jev",
+  "tag": "dr_jev_mild_s1",
+  "seed": 0,
+  "end_reason": "arrive_dest",
+  "safe": true,
+  "decisions": 90,
+  "time_s": 26.8,
+  "dist_s_m": 4.233,
+  "path_m": 4.73,
+  "max_abs_lat_m": 0.1802,
+  "mean_abs_lat_m": 0.1009,
+  "final_lat_m": 0.1131,
+  "min_obstacle_gap_m": null,
+  "final_obstacle_gap_m": null,
+  "max_speed_mps": 0.1976,
+  "collisions": 0,
+  "first_collision_t": null,
+  "out_of_road_t": null,
+  "max_peak_current_A": 0.555,
+  "max_servo_force_Nm": 0.15,
+  "choices": {
+    "accelerate": 1,
+    "keep_lane": 10,
+    "nudge_right": 79
+  },
+  "latency_ms_median": 394.4,
+  "elapsed_s": 62.2,
+  "frames": 91,
+  "percept": {
+    "lat_m": {
+      "mean": 0.0179,
+      "max": 0.116,
+      "n": 90
+    },
+    "heading_deg": {
+      "mean": 2.4371,
+      "max": 11.0581,
+      "n": 90
+    },
+    "v_mps": {
+      "mean": 0.0159,
+      "max": 0.0937,
+      "n": 90
+    },
+    "gap_m": null,
+    "obs_lat_m": null,
+    "pan_rad": {
+      "mean": 0.0045,
+      "max": 0.0136,
+      "n": 90
+    }
+  },
+  "domain": {
+    "level": "mild",
+    "seed": 1,
+    "pan_gain": 0.9406,
+    "latency_s": 0.0111
+  }
+}

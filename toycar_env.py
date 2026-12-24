@@ -9,6 +9,7 @@ Runs with the system Python 3.14 (mujoco 4.2.0), NOT the .venv:
     C:\\Python314\\python.exe toycar_env.py --smoke
 """
 import argparse
+import collections
 import json
 import math
 import os
@@ -237,13 +238,52 @@ SCENES = {
 }
 
 
-def build_scene_xml(scene, fovy=48.0, cam_pos=(0.012, 0.0, 0.0)):
+def _cam_xyaxes(dyaw=0.0, dpitch=0.0, droll=0.0):
+    """frontcam base xyaxes=(0,-1,0),(0,0,1) perturbed by mount yaw/pitch/roll."""
+    cz, sz = math.cos(dyaw), math.sin(dyaw)
+    cy, sy = math.cos(dpitch), math.sin(dpitch)
+    cx, sx = math.cos(droll), math.sin(droll)
+    Rz = np.array([[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]])
+    Ry = np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]])
+    Rx = np.array([[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]])
+    R = Rz @ Ry @ Rx
+    xa = R @ np.array([0.0, -1.0, 0.0])
+    ya = R @ np.array([0.0, 0.0, 1.0])
+    return xa, ya
+
+
+def build_scene_xml(scene, fovy=48.0, cam_pos=(0.012, 0.0, 0.0), domain=None):
     """Inject front camera + road markings + obstacles into the user's toycar XML."""
     with open(XML_SRC, "r", encoding="utf-8") as f:
         xml = f.read()
+    vis = None if domain is None else domain["visual"]
+    cpos = [float(cam_pos[0]), float(cam_pos[1]), float(cam_pos[2])]
+    cfovy = float(fovy)
+    xa, ya = np.array([0.0, -1.0, 0.0]), np.array([0.0, 0.0, 1.0])
+    road_rgba = (0.20, 0.21, 0.24, 1.0)
+    edge_rgba = (1.0, 0.98, 0.95, 1.0)
+    dash_rgba = (0.88, 0.86, 0.55, 1.0)
+    sky_rgb1, sky_rgb2 = (0.42, 0.58, 0.74), (0.06, 0.08, 0.11)
+    if vis is not None:
+        cpos = [cpos[i] + float(vis["cam_dpos"][i]) for i in range(3)]
+        cfovy = cfovy * float(vis["fovy_scale"])
+        xa, ya = _cam_xyaxes(float(vis["cam_dyaw"]), float(vis["cam_dpitch"]),
+                             float(vis["cam_droll"]))
+        road_rgba = tuple(vis["road_rgba"]) + (1.0,)
+        edge_rgba = tuple(vis["edge_rgba"]) + (1.0,)
+        dash_rgba = tuple(vis["dash_rgba"]) + (1.0,)
+        sky_rgb1, sky_rgb2 = tuple(vis["sky_rgb1"]), tuple(vis["sky_rgb2"])
+        old_grid = 'rgb1="0.85 0.85 0.85" rgb2="0.70 0.70 0.70"'
+        new_grid = (f'rgb1="{vis["ground_rgb1"][0]:.3f} {vis["ground_rgb1"][1]:.3f} '
+                    f'{vis["ground_rgb1"][2]:.3f}" rgb2="{vis["ground_rgb2"][0]:.3f} '
+                    f'{vis["ground_rgb2"][1]:.3f} {vis["ground_rgb2"][2]:.3f}"')
+        if old_grid not in xml:
+            raise RuntimeError("ground checker texture pattern not found")
+        xml = xml.replace(old_grid, new_grid, 1)
     cam = (
-        f'<camera name="frontcam" pos="{cam_pos[0]:.4f} {cam_pos[1]:.4f} {cam_pos[2]:.4f}" '
-        f'xyaxes="0 -1 0 0 0 1" fovy="{float(fovy):.1f}"/>'
+        f'<camera name="frontcam" pos="{cpos[0]:.4f} {cpos[1]:.4f} {cpos[2]:.4f}" '
+        f'xyaxes="{xa[0]:.6f} {xa[1]:.6f} {xa[2]:.6f} {ya[0]:.6f} {ya[1]:.6f} {ya[2]:.6f}" '
+        f'fovy="{cfovy:.1f}"/>'
     )
     import re
     pat = r'<geom name="camera_lens"[^>]*/>'
@@ -254,11 +294,24 @@ def build_scene_xml(scene, fovy=48.0, cam_pos=(0.012, 0.0, 0.0)):
     route = Route(scene["prims"], scene["lane_width"])
     lw = float(scene["lane_width"])
     half = lw / 2.0
+    if vis is None:
+        sun_d, sun_dir, sun_amb = (0.52, 0.52, 0.52), (0.25, -0.35, -1.0), (0.28, 0.28, 0.28)
+        fill_d = (0.16, 0.16, 0.16)
+        sun_cast = 'castshadow="true"'
+    else:
+        sun_d = tuple(vis["sun_diffuse"])
+        sun_dir = tuple(vis["sun_dir"])
+        sun_amb = tuple(vis["sun_ambient"])
+        fill_d = tuple(vis["fill_diffuse"])
+        sun_cast = 'castshadow="true"' if vis["shadows"] else 'castshadow="false"'
     geoms = [
-        '<light name="sun" pos="0 0 4" dir="0.25 -0.35 -1" directional="true" '
-        'diffuse="0.52 0.52 0.52" ambient="0.28 0.28 0.28" specular="0.1 0.1 0.1"/>',
-        '<light name="fill" pos="0 0 2" dir="-0.6 0.4 -1" directional="true" '
-        'diffuse="0.16 0.16 0.16" ambient="0.05 0.05 0.05" specular="0 0 0"/>',
+        f'<light name="sun" pos="0 0 4" dir="{sun_dir[0]:.4f} {sun_dir[1]:.4f} {sun_dir[2]:.4f}" '
+        f'directional="true" {sun_cast} diffuse="{sun_d[0]:.3f} {sun_d[1]:.3f} {sun_d[2]:.3f}" '
+        f'ambient="{sun_amb[0]:.3f} {sun_amb[1]:.3f} {sun_amb[2]:.3f}" '
+        f'specular="0.1 0.1 0.1"/>',
+        f'<light name="fill" pos="0 0 2" dir="-0.6 0.4 -1" directional="true" '
+        f'diffuse="{fill_d[0]:.3f} {fill_d[1]:.3f} {fill_d[2]:.3f}" '
+        f'ambient="0.05 0.05 0.05" specular="0 0 0"/>',
     ]
 
     def ribbon_mesh(name, bands, z, ds=0.05):
@@ -300,12 +353,12 @@ def build_scene_xml(scene, fovy=48.0, cam_pos=(0.012, 0.0, 0.0)):
         asset, _ = ribbon_mesh(name, bands, z)
         assets.append(asset)
     geoms.extend([
-        '<geom name="road_surface" type="mesh" mesh="roadmesh" contype="0" conaffinity="0" '
-        'rgba="0.20 0.21 0.24 1"/>',
-        '<geom name="edge_lines" type="mesh" mesh="edgemesh" contype="0" conaffinity="0" '
-        'rgba="1.0 0.98 0.95 1"/>',
-        '<geom name="dash_lines" type="mesh" mesh="dashmesh" contype="0" conaffinity="0" '
-        'rgba="0.88 0.86 0.55 1"/>',
+        f'<geom name="road_surface" type="mesh" mesh="roadmesh" contype="0" conaffinity="0" '
+        f'rgba="{road_rgba[0]:.4f} {road_rgba[1]:.4f} {road_rgba[2]:.4f} {road_rgba[3]:.4f}"/>',
+        f'<geom name="edge_lines" type="mesh" mesh="edgemesh" contype="0" conaffinity="0" '
+        f'rgba="{edge_rgba[0]:.4f} {edge_rgba[1]:.4f} {edge_rgba[2]:.4f} {edge_rgba[3]:.4f}"/>',
+        f'<geom name="dash_lines" type="mesh" mesh="dashmesh" contype="0" conaffinity="0" '
+        f'rgba="{dash_rgba[0]:.4f} {dash_rgba[1]:.4f} {dash_rgba[2]:.4f} {dash_rgba[3]:.4f}"/>',
     ])
     # obstacles (physical)
     for k, ob in enumerate(scene.get("obstacles", [])):
@@ -324,7 +377,9 @@ def build_scene_xml(scene, fovy=48.0, cam_pos=(0.012, 0.0, 0.0)):
     )
     xml = xml.replace(
         '<asset>', '<asset>\n    <texture type="skybox" name="skybox" builtin="gradient" '
-                   'rgb1="0.42 0.58 0.74" rgb2="0.06 0.08 0.11" width="512" height="3072"/>', 1
+                   f'rgb1="{sky_rgb1[0]:.3f} {sky_rgb1[1]:.3f} {sky_rgb1[2]:.3f}" '
+                   f'rgb2="{sky_rgb2[0]:.3f} {sky_rgb2[1]:.3f} {sky_rgb2[2]:.3f}" '
+                   'width="512" height="3072"/>', 1
     )
     return xml, route
 
@@ -338,15 +393,38 @@ class ToycarEnv:
     STEP_DT = 0.1
     DECISION_DT = 0.3  # 3 env steps per Jev-style decision (matches HOLD_STEPS)
 
-    def __init__(self, scene_name, render=False, fovy=48.0, cam_pitch=0.10, seed=None):
+    def __init__(self, scene_name, render=False, fovy=48.0, cam_pitch=0.10, seed=None, domain=None):
         self.scene = SCENES[scene_name]() if scene_name in SCENES else None
         if self.scene is None:
             raise KeyError(scene_name)
         self.scene_name = scene_name
         self.cam_pitch = float(cam_pitch)
+        self.domain = domain
         self.rng = np.random.default_rng(0 if seed is None else seed)
+        self.dr_rng = np.random.default_rng(900001 + 31 * int(0 if seed is None else seed))
+        self.calib_rng = np.random.default_rng(424242 + int(0 if seed is None else seed))
+        self.post = None if domain is None else dict(domain["visual"]["post"])
+        self._dr_lut = None
+        self._dr_vig = None
+        if self.post is not None:
+            p = self.post
+            xs = np.arange(256, dtype=np.float32) / 255.0
+            cs = np.asarray(p.get("color_gain", [1.0, 1.0, 1.0]), dtype=np.float32)
+            gamma = float(p.get("gamma", 1.0))
+            expo = float(p.get("exposure", 1.0))
+            lut = np.zeros((3, 256), dtype=np.float32)
+            for c in range(3):
+                lut[c, :] = 255.0 * np.power(np.clip(xs * expo * cs[c], 0.0, 1.0), gamma)
+            self._dr_lut = lut
+            vig = float(p.get("vignette", 0.0))
+            if vig > 0.0:
+                yy = np.linspace(-1.0, 1.0, IMG_H, dtype=np.float32)[:, None]
+                xx = np.linspace(-1.0, 1.0, IMG_W, dtype=np.float32)[None, :]
+                self._dr_vig = (1.0 - vig * np.clip((xx * xx + yy * yy) / 2.0, 0.0, 1.0))[..., None]
+        self._prev_raw_img = None
+        self._render_cache = None
 
-        xml, route = build_scene_xml(self.scene, fovy=fovy)
+        xml, route = build_scene_xml(self.scene, fovy=fovy, domain=domain)
         self.route = route
         self.lane_half = route.lane_width / 2.0
         self.m = mujoco.MjModel.from_xml_string(xml)
@@ -403,6 +481,9 @@ class ToycarEnv:
         self.render_enabled = bool(render)
         self.cam_geom = None
         self.imu = {"accel_fwd": 0.0, "accel_left": 0.0, "accel_up": 0.0, "gyro_z": 0.0}
+        self.delay_steps = (int(round(float(domain["latency_s"]) / self.dt))
+                            if domain is not None else 0)
+        self.cmd_q = None
         self.reset()
 
     # ---------- physics helpers ----------
@@ -433,9 +514,27 @@ class ToycarEnv:
             mujoco.mj_step(self.m, self.d)
         self._update_kin()
         self.prev_xy = np.array([self.x, self.y])
-        self.gyro_bias = float(self.rng.normal(0.0, 0.0008))
+        if self.domain is None:
+            self.gyro_bias = float(self.rng.normal(0.0, 0.0008))
+            self.accel_bias = 0.0
+            sig_acc, sig_gyr = 0.015, 0.003
+        else:
+            self.gyro_bias = float(self.domain["imu"]["gyro_bias"])
+            self.accel_bias = float(self.domain["imu"]["accel_bias"])
+            sig_acc = float(self.domain["imu"]["accel_noise"])
+            sig_gyr = float(self.domain["imu"]["gyro_noise"])
+        # IMU start-up calibration at standstill (averaged zero-rate / zero-g samples):
+        # removes the constant residual bias; bias random walk / scale error remain.
+        n_cal = 200
+        self.imu_calib_accel = (self.accel_bias
+                                + float(np.mean(self.calib_rng.normal(0.0, sig_acc, n_cal))))
+        self.imu_calib_gyro = (self.gyro_bias
+                               + float(np.mean(self.calib_rng.normal(0.0, sig_gyr, n_cal))))
         self.imu = {"accel_fwd": 0.0, "accel_left": 0.0, "accel_up": 0.0,
-                    "gyro_z": self.gyro_bias}
+                    "gyro_z": self.gyro_bias - self.imu_calib_gyro}
+        self.cmd_q = collections.deque([(0.0, 0.0, 0.0)] * self.delay_steps) if self.delay_steps > 0 else None
+        self._prev_raw_img = None
+        self._render_cache = None
         self._init_camera_geom()
         self.start_state = self.state()
         return self.state()
@@ -572,10 +671,52 @@ class ToycarEnv:
         }
 
     def render(self, camera="frontcam"):
+        key = (round(float(self.time), 6), camera)
+        if self._render_cache is not None and self._render_cache[0] == key:
+            return self._render_cache[1]
         if self.renderer is None:
             self.renderer = mujoco.Renderer(self.m, IMG_H, IMG_W)
         self.renderer.update_scene(self.d, camera=camera)
-        return self.renderer.render()
+        img = self.renderer.render()
+        if self.post is not None:
+            img = self._postprocess(img)
+        self._render_cache = (key, img)
+        return img
+
+    def _postprocess(self, img):
+        """Simulated sensor degradation: motion blur, exposure/colour cast, gamma,
+        lens blur, vignette and sensor noise (deterministic per env seed)."""
+        p = self.post
+        raw = img.astype(np.float32)
+        cur = raw
+        w = float(p.get("blur_prev", 0.0))
+        if self._prev_raw_img is not None and w > 0.0:
+            cur = raw * (1.0 - w) + self._prev_raw_img * w
+        self._prev_raw_img = raw.copy()
+        sigma = float(p.get("blur_sigma", 0.0))
+        if sigma > 0.35:
+            r = min(2, max(1, int(round(2.0 * sigma))))
+            xs = np.arange(-r, r + 1, dtype=np.float32)
+            k = np.exp(-0.5 * (xs / sigma) ** 2)
+            k /= k.sum()
+            h, ww = cur.shape[:2]
+            pad = np.pad(cur, ((0, 0), (r, r), (0, 0)), mode="edge")
+            tmp = np.zeros_like(cur)
+            for i, kv in enumerate(k):
+                tmp += kv * pad[:, i:i + ww, :]
+            pad2 = np.pad(tmp, ((r, r), (0, 0), (0, 0)), mode="edge")
+            out = np.zeros_like(cur)
+            for i, kv in enumerate(k):
+                out += kv * pad2[i:i + h, :, :]
+            cur = out
+        idx = np.clip(cur, 0.0, 255.0).astype(np.uint8)
+        cur = np.stack([self._dr_lut[c][idx[..., c]] for c in range(3)], axis=-1).astype(np.float32)
+        if self._dr_vig is not None:
+            cur = cur * self._dr_vig
+        ns = float(p.get("noise_sigma", 0.0))
+        if ns > 0.0:
+            cur = cur + self.dr_rng.normal(0.0, ns, size=cur.shape[:2] + (1,)).astype(np.float32)
+        return np.clip(np.rint(cur), 0, 255).astype(np.uint8)
 
     def state(self):
         st = {
@@ -616,10 +757,15 @@ class ToycarEnv:
         # control torques must be refreshed every physics step: the pan turntable inertia is
         # only ~8e-6 kg m^2, so holding a torque over a 5 ms chunk makes the speed loop unstable
         for _ in range(n_steps):
+            if self.delay_steps > 0:
+                self.cmd_q.append((steer, throttle, pan))
+                steer_d, throttle_d, pan_d = self.cmd_q.popleft()
+            else:
+                steer_d, throttle_d, pan_d = steer, throttle, pan
             # throttle soft-start / current-safe ramp (TB6612 firmware guard)
-            du = throttle - self.u_ramp
+            du = throttle_d - self.u_ramp
             self.u_ramp += float(np.clip(du, -lim, lim))
-            tau, _ = self._apply(steer, self.u_ramp, pan)
+            tau, _ = self._apply(steer_d, self.u_ramp, pan_d)
             tau_last = tau
             mujoco.mj_step(self.m, self.d)
             self.time += self.dt
@@ -634,14 +780,29 @@ class ToycarEnv:
         rot = self.d.xmat[self.CHASSIS].reshape(3, 3)
         a_w = (np.array(self.d.qvel[0:3], dtype=float) - v_w_prev) / self.STEP_DT
         f_b = rot.T @ (a_w - GRAV)
-        n_acc = float(self.rng.normal(0.0, 0.015))
-        n_gyr = float(self.rng.normal(0.0, 0.003))
-        self.imu = {
-            "accel_fwd": float(f_b[0] + n_acc),
-            "accel_left": float(f_b[1]),
-            "accel_up": float(f_b[2]),
-            "gyro_z": float(self.yaw_rate + self.gyro_bias + n_gyr),
-        }
+        if self.domain is None:
+            n_acc = float(self.rng.normal(0.0, 0.015))
+            n_gyr = float(self.rng.normal(0.0, 0.003))
+            self.imu = {
+                "accel_fwd": float(f_b[0] + n_acc - self.imu_calib_accel),
+                "accel_left": float(f_b[1]),
+                "accel_up": float(f_b[2]),
+                "gyro_z": float(self.yaw_rate + self.gyro_bias + n_gyr - self.imu_calib_gyro),
+            }
+        else:
+            im = self.domain["imu"]
+            self.accel_bias += float(self.rng.normal(0.0, im["accel_rw"] * math.sqrt(self.STEP_DT)))
+            self.gyro_bias += float(self.rng.normal(0.0, im["gyro_rw"] * math.sqrt(self.STEP_DT)))
+            n_acc = float(self.rng.normal(0.0, im["accel_noise"]))
+            n_gyr = float(self.rng.normal(0.0, im["gyro_noise"]))
+            self.imu = {
+                "accel_fwd": float(f_b[0] * im["accel_scale"] + self.accel_bias + n_acc
+                                   - self.imu_calib_accel),
+                "accel_left": float(f_b[1]),
+                "accel_up": float(f_b[2]),
+                "gyro_z": float(self.yaw_rate * im["gyro_scale"] + self.gyro_bias + n_gyr
+                                - self.imu_calib_gyro),
+            }
         obs_contact, chassis_ground, n_tire = self.contacts()
         front = self.obstacle_front()
         info = {

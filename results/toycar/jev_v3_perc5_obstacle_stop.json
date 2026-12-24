@@ -5,59 +5,59 @@
   "seed": 0,
   "end_reason": "stopped_before_obstacle",
   "safe": true,
-  "decisions": 29,
-  "time_s": 8.7,
-  "dist_s_m": 1.398,
-  "path_m": 1.9,
-  "max_abs_lat_m": 0.0004,
-  "mean_abs_lat_m": 0.0003,
-  "final_lat_m": -0.0003,
-  "min_obstacle_gap_m": 0.524,
-  "final_obstacle_gap_m": 0.5272,
-  "max_speed_mps": 0.1988,
+  "decisions": 30,
+  "time_s": 9.0,
+  "dist_s_m": 1.45,
+  "path_m": 1.95,
+  "max_abs_lat_m": 0.0005,
+  "mean_abs_lat_m": 0.0004,
+  "final_lat_m": -0.0005,
+  "min_obstacle_gap_m": 0.472,
+  "final_obstacle_gap_m": 0.4754,
+  "max_speed_mps": 0.1983,
   "collisions": 0,
   "first_collision_t": null,
   "out_of_road_t": null,
-  "max_peak_current_A": 0.227,
-  "max_servo_force_Nm": 0.0771,
+  "max_peak_current_A": 0.222,
+  "max_servo_force_Nm": 0.1005,
   "choices": {
     "accelerate": 1,
-    "keep_lane": 26,
+    "keep_lane": 27,
     "brake": 2
   },
-  "latency_ms_median": 339.1,
-  "elapsed_s": 15.0,
-  "frames": 30,
+  "latency_ms_median": 396.9,
+  "elapsed_s": 19.1,
+  "frames": 31,
   "percept": {
     "lat_m": {
-      "mean": 0.0004,
-      "max": 0.0046,
-      "n": 29
+      "mean": 0.0005,
+      "max": 0.0045,
+      "n": 30
     },
     "heading_deg": {
-      "mean": 0.0518,
-      "max": 0.5558,
-      "n": 29
+      "mean": 0.0414,
+      "max": 0.6474,
+      "n": 30
     },
     "v_mps": {
-      "mean": 0.0052,
-      "max": 0.0189,
-      "n": 29
+      "mean": 0.0051,
+      "max": 0.0511,
+      "n": 30
     },
     "gap_m": {
-      "mean": 0.0338,
+      "mean": 0.0327,
       "max": 0.085,
-      "n": 29
+      "n": 30
     },
     "obs_lat_m": {
-      "mean": 0.0018,
+      "mean": 0.0021,
       "max": 0.0074,
-      "n": 29
+      "n": 30
     },
     "pan_rad": {
-      "mean": 0.0001,
-      "max": 0.0003,
-      "n": 29
+      "mean": 0.0,
+      "max": 0.0002,
+      "n": 30
     }
   }
 }

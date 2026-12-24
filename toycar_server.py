@@ -64,18 +64,36 @@ def main():
                     scene_key = req["scene"] + "__variant"
                     T.SCENES[scene_key] = lambda base=base: dict(base)
                 sensor_mode = bool(req.get("percept", False))
+                domain = req.get("domain")
+                if isinstance(domain, str):
+                    import toycar_domain as D
+                    domain = D.sample_domain(domain, int(req.get("dr_seed", req.get("seed", 0))))
                 env = T.ToycarEnv(
                     scene_key, render=bool(req.get("render", True)) or sensor_mode,
                     fovy=float(req.get("fovy", 48.0)), cam_pitch=float(req.get("cam_pitch", 0.10)),
-                    seed=int(req.get("seed", 0)),
+                    seed=int(req.get("seed", 0)), domain=domain,
                 )
+                img0 = None
+                if req.get("frame") or sensor_mode:
+                    img0 = env.render()
                 if sensor_mode:
-                    g = env.cam_geom
-                    cam = P.GroundCamera(width=g["width"], height=g["height"], fovy=g["fovy"],
-                                         cam_pos=g["cam_pos"], pitch_down=g["pitch_down"])
-                    percept = P.Perceptor(cam, pan_gain=float(req.get("pan_gain", 0.97)),
-                                          seed=int(req.get("seed", 0)))
-                    percept.update(env.render(), 0.0, env.imu, 0.0)
+                    g = dict(env.cam_geom)
+                    calib = None if domain is None else domain["visual"]["calib"]
+                    if calib is not None:
+                        g["cam_pos"] = tuple(float(g["cam_pos"][i]) + float(calib["dpos"][i])
+                                             for i in range(3))
+                        g["pitch_down"] = float(g["pitch_down"]) + float(calib["dpitch"])
+                        g["fovy"] = float(g["fovy"]) * float(calib["fovy_scale"])
+                    cam = P.GroundCamera(
+                        width=g["width"], height=g["height"], fovy=g["fovy"],
+                        cam_pos=g["cam_pos"], pitch_down=g["pitch_down"],
+                        yaw_offset=0.0 if calib is None else float(calib["dyaw"]),
+                    )
+                    pg = req.get("pan_gain")
+                    if pg is None:
+                        pg = 0.97 if domain is None else float(domain["pan_gain"])
+                    percept = P.Perceptor(cam, pan_gain=float(pg), seed=int(req.get("seed", 0)))
+                    percept.update(img0, 0.0, env.imu, 0.0)
                 driver = T.ToyOptionDriver(env, percept=percept)
                 st = env.state()
                 front = env.obstacle_front()
@@ -89,7 +107,7 @@ def main():
                 if req.get("frame"):
                     img_path = req["frame"]
                     # reuse the same frame the percept already saw in sensor mode
-                    T.write_png(img_path, env.render())
+                    T.write_png(img_path, img0)
                 send(make_resp({
                     "lane_half": env.lane_half, "route_len": env.route.length,
                     "goal_s": env.scene.get("goal_s"), "oracle": env.scene["oracle"],

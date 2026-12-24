@@ -134,21 +134,24 @@ v1/v2/v3 评测产物：`results/toycar/toy_v{1,2,3}_eval*.summary.json`、逐�
 
 | 策略（sensor-only） | 场景 | 结果 |
 |---|---|---|
-| 选项专家 + 传感器执行器（`tag=per_exp_v3`） | 7 标准 + 6 留出 | **13/13 安全**，0 碰撞 0 出界（165.7 s）；`obstacle_stop` gap 0.472 m，`obstacle_pass` min gap 0.179 m，弯道 max |lat| 0.064–0.074 m |
-| **Jev v3 + 传感器状态/执行器（`tag=jev_v3_perc5`，不重训）** | 7 标准 + 6 留出 | **13/13 安全**，0 碰撞 0 出界（526.8 s）；停障 gap 0.491–0.524 m，绕障 min gap 0.173–0.176 m，弯道 max |lat| 0.128–0.136 m，`pan_scan` max |lat| 0.045 m；选择动作与特权基线几乎一致 |
+| 选项专家 + 传感器执行器（`tag=per_exp_v3`） | 7 标准 + 6 留出 | **13/13 安全**，0 碰撞 0 出界（257.5 s）；`obstacle_stop` gap 0.472 m，`obstacle_pass` min gap 0.182 m，弯道 max |lat| 0.063–0.071 m |
+| **Jev v3 + 传感器状态/执行器（`tag=jev_v3_perc5`，不重训）** | 7 标准 + 6 留出 | **13/13 安全**，0 碰撞 0 出界（648.2 s）；停障 gap 0.491–0.501 m，绕障 min gap 0.172–0.184 m，弯道 max |lat| 0.182–0.198 m（留出弯 0.132–0.135 m），`pan_scan` max |lat| 0.014 m；相对于上一版鲁棒化修改，动作选择更敏感导致弯道横偏变大但仍在安全界内 |
 | Jev v3 特权基线（`tag=jev_v3_priv`） | 7 标准 + 6 留出 | 13/13 安全；stationary / turn / pan 行为与 sensor-only 对照 |
 
 最终纯传感器逐场景估计误差（`jev_v3_perc5`，均值/最大；横向 m、航向 °、车速 m/s、障碍 gap m、云台 rad）：
 
 | 场景 | 横向偏差 | 航向误差 | 车速误差 | 障碍 gap / 横向偏差 | 云台角误差 |
 |---|---|---|---|---|---|
-| `straight` | 0.000 / 0.001 | 0.02 / 0.53° | 0.004 / 0.013 | — | 0 |
-| `straight_offset` | 0.002 / 0.006 | 0.50 / 0.98° | 0.004 / 0.009 | — | 0.011 / 0.013 |
-| `obstacle_stop` | 0.000 / 0.005 | 0.05 / 0.56° | 0.005 / 0.019 | 0.034 / 0.085；0.002 / 0.007 | 0 |
-| `obstacle_pass` | 0.004 / 0.068 | 0.55 / 5.43° | 0.004 / 0.022 | 0.048 / 0.164；0.007 / 0.017 | 0.006 / 0.013 |
-| `turn90_left` | 0.019 / 0.147 | 4.01 / 15.37° | 0.015 / 0.049 | — | 0.005 / 0.011 |
-| `turn90_right` | 0.016 / 0.104 | 3.93 / 18.43° | 0.024 / 0.069 | — | 0.004 / 0.008 |
-| `pan_scan` | 0.030 / 0.045 | 0.45 / 1.07° | 0.015 / 0.028 | — | 0.342 / 0.684 |
+| `straight` | 0.000 / 0.001 | 0.008 / 0.040° | 0.003 / 0.010 | —；— | 0.000 / 0.000 |
+| `straight_offset` | 0.002 / 0.036 | 0.579 / 3.822° | 0.004 / 0.010 | —；— | 0.012 / 0.013 |
+| `obstacle_stop` | 0.001 / 0.004 | 0.041 / 0.647° | 0.005 / 0.051 | 0.033 / 0.085；0.002 / 0.007 | 0.000 / 0.000 |
+| `obstacle_pass` | 0.002 / 0.029 | 0.366 / 2.355° | 0.004 / 0.021 | 0.056 / 0.220；0.014 / 0.092 | 0.006 / 0.010 |
+| `turn90_left` | 0.126 / 0.337 | 7.198 / 28.854° | 0.035 / 0.100 | —；— | 0.005 / 0.018 |
+| `turn90_right` | 0.017 / 0.099 | 2.284 / 12.135° | 0.020 / 0.086 | —；— | 0.005 / 0.012 |
+| `pan_scan` | 0.004 / 0.014 | 0.161 / 0.332° | 0.149 / 0.201 | —；— | 0.298 / 0.595 |
+
+> 注：`turn90_left` 的估计误差变大来自长盲区虚拟车道 hold 期间**上报位姿被冻结**（控制使用虚拟相对车道仍安全），
+> 但这也说明该 hold 不是长期重捕方案，详见下方域随机化章节的残留失败分析。
 
 产物：`results/toycar/jev_v3_perc5.*`（13 场景 json/jsonl + `_frames_jev_v3_perc5_*` + 13 个 mp4）、
 `results/toycar/per_exp_v3.*`、特权基线 `results/toycar/jev_v3_priv.*`。
@@ -157,7 +160,63 @@ v1/v2/v3 评测产物：`results/toycar/toy_v{1,2,3}_eval*.summary.json`、逐�
 障碍假设单个 0.1 m 立方体、遮挡/多障碍未建模，最近接时（gap≲0.15 m）靠 1.2 s 死推；
 速度只估计均值（真值 5 Hz 振荡）；IMU 噪声为简化高斯模型（无随机游走/偏置漂移/坡度滑移）；
 云台开环死推在 3% 增益失配下末尾累计 0.68 rad，直道扫描靠门控拒绝视觉仍安全，但**弯道中扫描会失效**；
-渲染仍为干净合成场景，未做真实纹理/光照/运动模糊/镜头畸变与舵机延迟的域随机化。
+渲染仍为程序化合成场景（DR 已加入光照/颜色/相机安装/后处理/IMU/延迟扰动，但仍无真实照片纹理与镜头畸变）；
+DR 下 Jev 仍有一个 mild 弯道失败（见下节），需要 DAgger/微调或执行器安全护栏进一步解决。
+
+### 感知/控制域随机化压力测试（DR）
+
+`toycar_domain.py`（仅 numpy，`sample_domain(level, seed)`，等级 `none/mild/hard`）生成一组固定随机种子的扰动，
+通过 `toycar_env.py` / `toycar_server.py` 注入渲染、传感器与执行链路，`toycar_jev.py` 新增
+`--domain {none,mild,hard} --dr-seed N`：
+
+| 扰动项 | mild | hard |
+|---|---|---|
+| 视觉渲染 | 太阳方向/强度/色温、环境光、fill、skybox、地面 checker（草地/黄土/地砖/混凝土）、道路/边线/虚线颜色、阴影（hard 45% 关闭） | 同左，范围更大 |
+| 相机 | 安装位姿 `yaw/pitch/roll/位置/fovy`（±0.45×） | 同左（1×） |
+| 残余标定误差 | 感知相机 `dpitch/dyaw/dpos/fovy`（0.5×） | 同左（1×） |
+| 图像后处理 | 曝光/gamma/颜色增益、像素噪声 σ 2–4、运动模糊（上一帧 0.15–0.30）、轻度高斯模糊、暗角 | 噪声 σ 3–10、更强模糊/暗角 |
+| IMU | 启动 200 样本静止标定；bias N(0,.015)/N(0,.0012)、scale ±1%、noise、随机游走（accel 5e-4 / gyro 3e-5） | bias N(0,.030)/N(0,.0025)、scale ±3%、noise 更大、随机游走（accel 2e-3 / gyro 1.5e-4） |
+| 执行 | 舵机/油门命令延迟 U(0,40 ms)、云台增益 U(0.94,1.02) | 延迟 U(20,80 ms)、云台增益 U(0.90,1.04) |
+
+DR 暴露并已修复的鲁棒性问题（均在 `toycar_percept.py` 等）：
+1. **绝对颜色阈值脆弱**：改为以近场路面中位 RGB 为参考的相对亮度/chromaticity 掩码；黄虚线改为连通块 + 尺寸/道路嵌入/预测距离过滤，避免黄土/阴影/地面伪黄色；单边界圆弧用双符号 + 道路 support 消歧。
+2. **视觉速度门限 0.06 m/s 不可恢复**：IMU 偏置使估计漂移后永久拒收，放宽为 0.45 m/s 且误差大时 60% 融合，弯道速度可恢复。
+3. **停车低速噪声**：估计车速 <0.035 m/s 死区归零，避免已停车后 Jev 仍选 accelerate（修复 hard `obstacle_stop` 碰撞，gap 0.004 → 0.470 m）。
+4. **长盲区/云台扫描位姿漂移**：盲区 >1.2 s（或云台转动立即）启用虚拟车道 hold + 速度向 hold 值缓慢泄漏（τ=6 s）；云台开环转动期间强制禁用视觉绝对位姿，修复 hard `pan_scan` 由 out_of_road (lat 0.295) → maxlat 0.043 m。
+5. **IMU 启动标定**：reset 采样静止 bias，避免固定偏置在 30 s 盲区积分成虚假航向/横向漂移。
+
+最终结果（`C:\Python314`/`.venv`，严格单进程顺序评测）：
+
+| 策略 | 域/种子 | 场景 | 结果 |
+|---|---|---|---|
+| 专家 + 传感器执行器 | none (`per_exp_v3`) | 13 | **13/13 安全**（257.5 s） |
+| 专家 + 传感器执行器 | mild s1 (`dr_exp_mild_s1_fix`) | 13 | **13/13 安全**（335.2 s）；弯道 max |lat| 0.064–0.071 m |
+| 专家 + 传感器执行器 | hard s1 (`dr_exp_hard_s1_fix`) | 13 | **13/13 安全**（328.2 s）；停障 gap 0.418–0.448 m，绕障 min gap 0.173–0.185 m，弯道 max |lat| 0.064–0.070 m |
+| **Jev v3 + 传感器执行器** | none (`jev_v3_perc5`) | 13 | **13/13 安全**（648.2 s） |
+| **Jev v3 + 传感器执行器** | mild s1 (`dr_jev_mild_s1`) | 7 标准 | **6/7 安全**；`straight/offset/stop/pass/turn_right/pan_scan` 全部安全（停障 gap 0.471 m、绕障 gap 0.177 m、右弯 maxlat 0.180 m、`pan_scan` 0.018 m）；**失败：`turn90_left` out_of_road（t=25.5 s，max |lat| 0.266 m）** |
+| **Jev v3 + 传感器执行器** | hard s1 (`dr_jev_hard_s1`) | 7 标准 | **7/7 安全**（428.8 s）；停障 gap 0.470 m、绕障 gap 0.184 m、左/右弯 maxlat 0.194/0.153 m、`pan_scan` maxlat 0.043 m |
+
+DR hard Jev 逐场景估计误差（均值/最大；横向 m、航向 °、车速 m/s、障碍 gap m、云台 rad）：
+
+| 场景 | 横向偏差 | 航向误差 | 车速误差 | 障碍 gap / 横向偏差 | 云台角误差 |
+|---|---|---|---|---|---|
+| `straight` | 0.007 / 0.010 | 0.843 / 1.146° | 0.006 / 0.041 | —；— | 0.000 / 0.001 |
+| `straight_offset` | 0.003 / 0.009 | 0.147 / 0.607° | 0.005 / 0.031 | —；— | 0.011 / 0.013 |
+| `obstacle_stop` | 0.006 / 0.011 | 0.818 / 1.238° | 0.008 / 0.041 | 0.030 / 0.085；0.018 / 0.033 | 0.000 / 0.000 |
+| `obstacle_pass` | 0.008 / 0.035 | 0.838 / 2.939° | 0.006 / 0.041 | 0.043 / 0.205；0.035 / 0.208 | 0.003 / 0.007 |
+| `turn90_left` | 0.028 / 0.137 | 3.115 / 13.848° | 0.027 / 0.106 | —；— | 0.006 / 0.017 |
+| `turn90_right` | 0.011 / 0.058 | 2.164 / 10.428° | 0.010 / 0.047 | —；— | 0.006 / 0.011 |
+| `pan_scan` | 0.025 / 0.050 | 0.378 / 0.854° | 0.167 / 0.201 | —；— | 0.279 / 0.606 |
+
+修复前后掉点对比（关键证据）：
+- **pre-fix mild**：7 标准虽全安全，但 `pan_scan` 最大横偏 0.227 m、速度误差均值/最大 0.194/0.295 m/s，动作偏离基线（`nudge_right` 69、`accelerate` 19、`keep_lane` 10）；修复后 maxlat 0.018 m、选择 `accelerate` 79/`keep_lane` 4。
+- **pre-fix hard**：`obstacle_stop` 停车后速度估计残差 0.03 m/s 使 Jev 误选 `accelerate/nudge` 碰撞（gap 0.004）；死区修复后稳定停住 gap 0.470 m。`pan_scan` 因 IMU 未标定 + 盲区航向积分 out_of_road（maxlat 0.295）；标定 + hold + panning 抑制后 0.043 m。弯道速度估计曾因视觉速度门限永久拒收产生 0.125–0.277 m/s 误差，融合门限放宽后恢复。
+- **残留失败（mild `turn90_left`）**：`dr_jev_mild_s1` 的 mild 相机/后处理噪声让弧线入口视觉被拒收超过 1.2 s，触发虚拟车道 hold 后上报位姿冻结（横向/航向误差均值 0.095 m / 20.6°，最大 0.335 m / 64.5°）；Jev 在左弯持续选 `nudge_left`（偏置 -0.11 m）叠加估计偏差不断向弯内切，最终在 t=25.5 s 越过道路边界（maxlat 0.266 m）。hard 种子下同场景反而通过（maxlat 0.194 m），说明该失败是策略对状态文本的敏感性 + 长盲区 hold 不可重捕共同导致，而非单纯传感器误差；后续需要 DAgger/微调（或执行器层在 |lat| 较大时屏蔽持续内切偏置 + 视觉重捕门控）来解决。
+
+产物：`results/toycar/dr_jev_hard_s1.*`、`results/toycar/dr_jev_mild_s1.*`（7 标准）、
+`results/toycar/dr_exp_{mild,hard}_s1_fix.*`（13 场景）、对应 `_frames_*` 与 `dr_jev_{mild,hard}_s1_*.mp4`。
+复现命令见文末。局限：DR 为程序化随机化且每档仅测种子 1；未覆盖真实照片纹理/镜头畸变/舵机死区/轮胎打滑；
+hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚拟相对控制 + 绝对位姿重捕”双状态。
 
 ### 迭代记录
 
@@ -235,6 +294,13 @@ $env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_toy_v3.
 .venv\Scripts\python.exe toycar_jev.py --policy expert --percept --scenes all --variants --tag per_exp_v3 --traces
 .venv\Scripts\python.exe toycar_jev.py --policy jev --checkpoint runs/drive_toy_v3 --percept --scenes all --variants --tag jev_v3_perc5 --frames --traces
 .venv\Scripts\python.exe toycar_video.py --pattern "_frames_jev_v3_perc5_*" --fps 4
+# 域随机化压力测试（mild/hard，种子 1；严格单进程顺序运行，Jev 必须带 --frames）
+.venv\Scripts\python.exe toycar_jev.py --policy expert --percept --domain mild --dr-seed 1 --scenes all --variants --tag dr_exp_mild_s1_fix --traces
+.venv\Scripts\python.exe toycar_jev.py --policy expert --percept --domain hard --dr-seed 1 --scenes all --variants --tag dr_exp_hard_s1_fix --traces
+.venv\Scripts\python.exe toycar_jev.py --policy jev --checkpoint runs/drive_toy_v3 --percept --domain mild --dr-seed 1 --scenes straight,straight_offset,obstacle_stop,obstacle_pass,turn90_left,turn90_right,pan_scan --tag dr_jev_mild_s1 --frames --traces
+.venv\Scripts\python.exe toycar_jev.py --policy jev --checkpoint runs/drive_toy_v3 --percept --domain hard --dr-seed 1 --scenes straight,straight_offset,obstacle_stop,obstacle_pass,turn90_left,turn90_right,pan_scan --tag dr_jev_hard_s1 --frames --traces
+.venv\Scripts\python.exe toycar_video.py --pattern "_frames_dr_jev_hard_s1_*" --fps 4
+.venv\Scripts\python.exe toycar_video.py --pattern "_frames_dr_jev_mild_s1_*" --fps 4
 ```
 
 ## 版本记录
@@ -248,3 +314,4 @@ $env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_toy_v3.
 - `v7`：视觉/IMU 去特权（`toycar_percept.py`，BEV 车道线/同心圆拟合 + 障碍 IoU 模板 + IMU/黄虚线速度 + 云台死推）；
   专家教师 + 传感器执行器 13/13，Jev v3 纯传感器 13/13（0 碰撞 0 出界）；OSM 1h 复测 4284.9 m / 3510 s 0 碰撞 0 出界 arrive_dest
 - `v6`：实物尺度 MuJoCo 小车闭环（环境/选项接口/采集/评测/视频）+ `drive_toy_v1`（0 碰撞 11/13 安全）→ `drive_toy_v2`（障碍横向偏差文本 + 更多绕行/停障数据）→ `drive_toy_v3`（DAgger 修正 + accelerate 0.75）：**13/13 全安全，0 碰撞 0 出界**；修正云台速度环刷新频率与弯道纯追踪后复测 `toy_v3_fix` 仍 13/13
+- `v8`：感知/控制域随机化压力测试（`toycar_domain.py`，视觉/相机/后处理/IMU/延迟/云台增益）：修复相对颜色分割、圆弧符号消歧、速度融合恢复、停车死区、IMU 启动标定、盲区虚拟车道 hold 与 panning 锁定；专家 sensor-only baseline/mild/hard 13/13，Jev v3 baseline 13/13、hard 7/7、mild 6/7（残留 `turn90_left` out_of_road，下一步 DAgger/安全护栏）

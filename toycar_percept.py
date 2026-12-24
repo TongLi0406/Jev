@@ -33,12 +33,13 @@ class GroundCamera:
     """Pinhole camera fixed to the car, looking forward and slightly down."""
 
     def __init__(self, width=640, height=360, fovy=48.0,
-                 cam_pos=(0.100, 0.0, 0.173), pitch_down=0.0996):
+                 cam_pos=(0.100, 0.0, 0.173), pitch_down=0.0996, yaw_offset=0.0):
         self.w, self.h = int(width), int(height)
         self.f = (self.h / 2.0) / math.tan(math.radians(fovy) / 2.0)
         self.cx, self.cy = self.w / 2.0, self.h / 2.0
         self.cam_pos = np.asarray(cam_pos, dtype=float)  # car frame: fwd, left, up
         p = float(pitch_down)
+        self.yaw_offset = float(yaw_offset)
         # camera axes in car frame (x fwd, y left, z up) at pan = 0
         self.right0 = np.array([0.0, -1.0, 0.0])
         self.up0 = np.array([math.sin(p), 0.0, math.cos(p)])
@@ -46,7 +47,8 @@ class GroundCamera:
         self._make_bev()
 
     def _basis(self, pan):
-        c, s = math.cos(pan), math.sin(pan)
+        a = pan + self.yaw_offset
+        c, s = math.cos(a), math.sin(a)
         rz = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
         return rz @ self.right0, rz @ self.up0, rz @ self.fwd0
 
@@ -138,6 +140,58 @@ def _robust_poly(x, y, deg):
     return p, rms, int(keep.sum())
 
 
+def _components(mask):
+    """Row-run connected components of a boolean BEV mask (fast, numpy-only)."""
+    parent = []
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    prev = []
+    runs_all = []
+    nf, nl = mask.shape
+    for i in range(nf):
+        row = mask[i]
+        if not row.any():
+            prev = []
+            continue
+        d = np.diff(np.concatenate(([0], row.astype(np.int8), [0])))
+        starts = np.where(d == 1)[0]
+        ends = np.where(d == -1)[0]
+        cur = []
+        for s, e in zip(starts, ends):
+            idx = len(parent)
+            parent.append(idx)
+            runs_all.append((i, int(s), int(e)))
+            for ps, pe, pidx in prev:
+                if s < pe + 1 and e > ps - 1:
+                    union(idx, pidx)
+            cur.append((int(s), int(e), idx))
+        prev = cur
+    groups = {}
+    for idx, (i, s, e) in enumerate(runs_all):
+        r = find(idx)
+        g = groups.get(r)
+        if g is None:
+            g = groups[r] = {"n": 0, "rmin": i, "rmax": i, "cmin": s, "cmax": e,
+                             "sr": 0.0, "sc": 0.0}
+        g["n"] += e - s
+        g["rmax"] = max(g["rmax"], i)
+        g["cmin"] = min(g["cmin"], s)
+        g["cmax"] = max(g["cmax"], e)
+        g["sr"] += (e - s) * i
+        g["sc"] += 0.5 * (s + e - 1) * (e - s)
+    return list(groups.values())
+
+
 class Perceptor:
     """Camera + IMU estimator. Call update() once per rendered frame (0.1 s)."""
 
@@ -157,6 +211,14 @@ class Perceptor:
         self.reject_count = 0
         self.reject_total = 0
         self.prev_prof = None
+        self.road_ref = np.array([55.0, 58.0, 68.0], dtype=np.float32)
+        self.blind_time = 0.0
+        self.hold_active = False
+        self.hold_lat = 0.0
+        self.hold_head = 0.0
+        self._hold_base_lat = 0.0
+        self._hold_base_head = 0.0
+        self.v_hold = None
         self.obs_track = None  # (fwd_center, lat_center, age, score)
         # profile grid along the lane centerline for speed estimation
         self.prof_f = np.arange(0.42, 1.30, 0.004)
@@ -166,54 +228,72 @@ class Perceptor:
         self.last = self._make_est(lane_valid=False, obs_valid=False, obstacle_gap_m=None,
                                    obstacle_lat_m=None)
 
-    # ---------------- lane ----------------
-    def _dash_centroids(self, yellow, valid, fs, ls):
-        """Centroids of the yellow centre-line dashes in BEV (direct lane-centre points)."""
+    # ---------------- colour reference + lane ----------------
+    def _road_ref(self, bev, valid):
+        """Road surface RGB reference sampled right in front of the car (always asphalt)."""
+        m = ((self.cam._F >= 0.26) & (self.cam._F <= 0.46)
+             & (np.abs(self.cam._L) <= 0.12) & valid)
+        if int(m.sum()) >= 15:
+            return np.median(bev[m], axis=0).astype(np.float32)
+        m = ((self.cam._F >= 0.26) & (self.cam._F <= 0.70)
+             & (np.abs(self.cam._L) <= 0.20) & valid)
+        if int(m.sum()) >= 15:
+            return np.median(bev[m], axis=0).astype(np.float32)
+        return np.array([55.0, 58.0, 68.0], dtype=np.float32)
+
+    def _dash_centroids(self, yellow, valid, fs, ls, road=None, pred_c=None):
+        """Centroids of yellow centre-line dashes enclosed by asphalt (robust to ground
+        colour / exposure changes: connected components, width/size, road embedding)."""
         out = []
-        rows_any = np.where(yellow.any(axis=1))[0]
-        if len(rows_any) == 0:
-            return out
-        groups = []
-        g0 = int(rows_any[0])
-        prev = int(rows_any[0])
-        for ri in rows_any[1:]:
-            ri = int(ri)
-            if ri - prev > 3:
-                groups.append((g0, prev))
-                g0 = ri
-            prev = ri
-        groups.append((g0, prev))
         nf, nl = yellow.shape
-        for a, b in groups:
-            sub = yellow[a:b + 1]
-            n = int(sub.sum())
-            if n < 12:
+        res = ls[1] - ls[0]
+        for g in _components(yellow):
+            n = g["n"]
+            a, b = g["rmin"], g["rmax"]
+            c_lo, c_hi = g["cmin"], g["cmax"]
+            width = (c_hi - c_lo + 1) * res
+            height = (b - a + 1) * self.cam.bev_res_f
+            if n < 12 or n > 420 or width > 0.13 or height > 0.22:
                 continue
-            rr, cc = np.nonzero(sub)
-            cols = np.unique(cc)
-            c_lo = int(cc.min())
-            c_hi = int(cc.max())
-            # reject blobs clipped by the image FOV boundary or the BEV range ends
-            if a <= 0 or b >= nf - 1:
+            if a <= 1 or b >= nf - 2 or c_lo <= 0 or c_hi >= nl - 1:
                 continue
-            if valid[a - 1, cols].mean() < 0.6 or valid[b + 1, cols].mean() < 0.6:
+            if valid[a:b + 1, c_lo - 1].mean() < 0.4 or valid[a:b + 1, c_hi + 1].mean() < 0.4:
                 continue
-            if c_lo <= 0 or c_hi >= nl - 1:
-                continue
-            if not valid[a:b + 1, c_lo - 1].any() or not valid[a:b + 1, c_hi + 1].any():
-                continue
-            f_c = float(fs[a + rr].mean())
-            lat_c = float(ls[cc].mean())
+            row_c = int(round(g["sr"] / max(n, 1)))
+            col_c = g["sc"] / max(n, 1)
+            f_c = float(fs[row_c])
+            lat_c = float(ls[0] + col_c * res)
+            if pred_c is not None:
+                row_c = min(nf - 1, max(0, row_c))
+                if abs(lat_c - float(pred_c[row_c])) > 0.30:
+                    continue
+            if road is not None:
+                l0, l1 = max(0, c_lo - 14), c_lo - 2
+                r0, r1 = c_hi + 2, min(nl, c_hi + 15)
+                fl = float(road[a:b + 1, l0:l1].mean()) if l1 > l0 else 0.0
+                fr = float(road[a:b + 1, r0:r1].mean()) if r1 > r0 else 0.0
+                if fl < 0.30 or fr < 0.30:
+                    continue
             out.append((f_c, lat_c))
         return out
 
-    def _fit_lane(self, bev, valid, pred_lat, pred_head):
+    def _fit_lane(self, bev, valid, pred_lat, pred_head, ref=None):
         r, g, b = bev[..., 0], bev[..., 1], bev[..., 2]
-        mx = np.maximum(np.maximum(r, g), b)
-        mn = np.minimum(np.minimum(r, g), b)
-        road = (mx < 125) & ((mx - mn) < 30)
-        yellow = (r > 150) & (g > 130) & (b < 225) & ((r - b) > 25)
-        obstacle = (r > 95) & ((r - g) > 35) & ((r - b) > 40)
+        if ref is None:
+            ref = self._road_ref(bev, valid)
+        ref_lum = max(0.299 * float(ref[0]) + 0.587 * float(ref[1]) + 0.114 * float(ref[2]), 8.0)
+        lum = 0.299 * r + 0.587 * g + 0.114 * b
+        sp = r + g + b + 1e-3
+        sref = float(ref.sum()) + 1e-3
+        chroma = 0.5 * (np.abs(r / sp - float(ref[0]) / sref)
+                        + np.abs(g / sp - float(ref[1]) / sref)
+                        + np.abs(b / sp - float(ref[2]) / sref))
+        # exposure-/colour-cast-adaptive masks relative to the asphalt reference
+        road = (lum > 0.28 * ref_lum) & (lum < 1.75 * ref_lum) & (chroma < 0.105) & valid
+        yellow = ((lum > 1.12 * ref_lum)
+                  & (((r - b) - (float(ref[0]) - float(ref[2]))) > 0.40 * ref_lum) & valid)
+        obstacle = ((r > 0.85 * ref_lum) & ((r - g) > max(35.0, 0.40 * ref_lum))
+                    & ((r - b) > max(45.0, 0.50 * ref_lum)) & valid)
         road_like = (road | yellow) & valid
         obst_row = obstacle.any(axis=1)
         nf, nl = road_like.shape
@@ -240,6 +320,9 @@ class Perceptor:
                 width = (e - s) * res
                 if width < 0.18:
                     continue
+                # a real lane run is mostly asphalt; yellow-ish ground runs are not
+                if road[i, s:e].mean() < 0.35:
+                    continue
                 center = 0.5 * (ls[s] + ls[e - 1])
                 score = abs(center - pred_c[i])
                 if best is None or score < best[0]:
@@ -262,7 +345,7 @@ class Perceptor:
                 b_fL.append(fs[i]); b_yL.append(-(ls[s] - 0.5 * res))
             elif right_open and not left_open and width >= 0.20:
                 b_fR.append(fs[i]); b_yR.append(-(ls[e - 1] + 0.5 * res))
-        dash_pts = self._dash_centroids(yellow & valid, valid, fs, ls)
+        dash_pts = self._dash_centroids(yellow, valid, fs, ls, road=road, pred_c=pred_c)
         for f_c, lat_c in dash_pts:
             c_f.append(f_c); c_lat.append(lat_c)
         if len(c_f) + len(b_fL) + len(b_fR) < 10:
@@ -298,6 +381,7 @@ class Perceptor:
         fit = self._fit_arc(
             xL, yL, xR, yR, dash_near,
             p_quad if (p_quad is not None and n_quad >= 6) else None,
+            road=road,
         )
         if fit is not None:
             return fit
@@ -306,7 +390,7 @@ class Perceptor:
                     "kappa": 0.0 if abs(p_quad[2]) < 0.04 else float(-2.0 * p_quad[2])}
         return None
 
-    def _fit_arc(self, x_l, y_l, x_r, y_r, dash_pts, p_quad):
+    def _fit_arc(self, x_l, y_l, x_r, y_r, dash_pts, p_quad, road=None):
         """Fit concentric circles: lane boundaries at R +- 0.28, dash centres on R."""
         half_w = 0.28
         dx_pts = np.asarray(dash_pts, dtype=float) if len(dash_pts) else np.zeros((0, 2))
@@ -320,9 +404,7 @@ class Perceptor:
             c0 = p_quad[0] + p_quad[1] * f0 + p_quad[2] * f0 * f0
             y0 = -c0
             sy = -(p_quad[1] + 2.0 * p_quad[2] * f0)
-            sigmas = [1.0 if kappa0 >= 0 else -1.0]
-            if abs(kappa0) < 0.10:
-                sigmas = [1.0, -1.0]
+            sigmas = [1.0, -1.0]
         else:
             kappa0 = 1.0
             f0, y0, sy = 0.7, 0.0, 0.0
@@ -338,7 +420,7 @@ class Perceptor:
                 if kr2 > 0.01:
                     kas = (float(kcx), float(kcy), math.sqrt(kr2), side)
                     break
-        best = None
+        cands = []
         for sigma in sigmas:
             if p_quad is not None:
                 R0 = min(6.0, max(0.35, 1.0 / max(abs(kappa0), 0.10)))
@@ -385,20 +467,42 @@ class Perceptor:
                 if float(np.linalg.norm(delta)) < 1e-6:
                     break
             if kb.sum() >= 8 and rms < 0.022 and 0.30 <= Rc <= 10.0:
-                if best is None or rms < best[0]:
-                    best = (rms, cx, cy, Rc, sigma)
-        if best is None:
+                support = 0.0
+                if road is not None:
+                    fs = self.cam.bev_fs
+                    ls = self.cam.bev_ls
+                    nf, nl = road.shape
+                    vals = []
+                    for fv in np.arange(0.40, 0.91, 0.05):
+                        latc = _circle_lat((cx, cy, Rc, sigma), float(fv))
+                        j = int(round((latc - float(ls[0])) / (ls[1] - ls[0])))
+                        i = int(round((float(fv) - float(fs[0])) / (fs[1] - fs[0])))
+                        if 0 <= j < nl and 0 <= i < nf:
+                            j0, j1 = max(0, j - 4), min(nl, j + 5)
+                            vals.append(float(road[i, j0:j1].mean()))
+                    support = float(np.mean(vals)) if vals else 0.0
+                cands.append({"rms": rms, "support": support,
+                              "fit": {"mode": "circle",
+                                      "circle": (float(cx), float(cy), float(Rc), float(sigma)),
+                                      "p": np.array([0.0, 0.0, 0.0]) if p_quad is None else p_quad,
+                                      "rms": rms, "kappa": float(sigma / Rc)}})
+        if not cands:
             return None
-        rms, cx, cy, Rc, sigma = best
-        return {"mode": "circle", "circle": (float(cx), float(cy), float(Rc), float(sigma)),
-                "p": np.array([0.0, 0.0, 0.0]) if p_quad is None else p_quad,
-                "rms": rms, "kappa": float(sigma / Rc)}
+        if road is not None:
+            bestc = max(cands, key=lambda c: (round(c["support"], 2), -c["rms"]))
+        else:
+            bestc = min(cands, key=lambda c: c["rms"])
+        return bestc["fit"]
 
     # ---------------- obstacle ----------------
-    def _detect_obstacle(self, img, pan):
+    def _detect_obstacle(self, img, pan, ref=None):
         im = img.astype(np.int32)
         r, g, b = im[..., 0], im[..., 1], im[..., 2]
-        mask = (r > 95) & ((r - g) > 35) & ((r - b) > 40)
+        if ref is None:
+            ref = np.array([55.0, 58.0, 68.0])
+        ref_lum = max(0.299 * float(ref[0]) + 0.587 * float(ref[1]) + 0.114 * float(ref[2]), 8.0)
+        mask = ((r > 0.85 * ref_lum) & ((r - g) > max(32.0, 0.40 * ref_lum))
+                & ((r - b) > max(42.0, 0.50 * ref_lum)))
         n = int(mask.sum())
         if n < 14:
             return None
@@ -476,7 +580,7 @@ class Perceptor:
         return f0, l0, best_iou
 
     # ---------------- speed ----------------
-    def _profile(self, img, pan, fit):
+    def _profile(self, img, pan, fit, ref=None):
         f = self.prof_f
         if fit is None:
             return np.zeros(len(f))
@@ -485,22 +589,27 @@ class Perceptor:
         else:
             p = fit["p"]
             c = p[0] + p[1] * f + p[2] * f * f
+        if ref is None:
+            ref = np.array([55.0, 58.0, 68.0])
+        ref_lum = max(0.299 * float(ref[0]) + 0.587 * float(ref[1]) + 0.114 * float(ref[2]), 8.0)
+        rb_road = float(ref[0]) - float(ref[2])
         best = np.zeros(len(f))
-        # max yellowness in a small lateral window around the fitted lane centre
+        # max yellowness (relative to asphalt) in a small lateral window around centre
         for dl in (-0.025, 0.0, 0.025):
             rgb, valid = self.cam.sample_points(img, f, c + dl, pan, 0.0)
             r, g, b = rgb[:, 0], rgb[:, 1], rgb[:, 2]
-            score = np.where((r > 150) & (g > 130) & (b < 225) & ((r - b) > 25),
-                             np.minimum(r, g) - b, 0.0)
-            score = np.where(valid, score, 0.0)
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            excess = (r - b) - rb_road
+            score = np.where((lum > 1.08 * ref_lum) & (excess > 0.25 * ref_lum) & valid,
+                             np.maximum(0.0, excess), 0.0)
             best = np.maximum(best, score)
         return best
 
-    def _visual_speed(self, img, pan, dt, v_pred, lane_valid, pan_cmd=0.0):
+    def _visual_speed(self, img, pan, dt, v_pred, lane_valid, pan_cmd=0.0, ref=None):
         if not lane_valid or self.fit is None or dt <= 0 or abs(float(pan_cmd)) > 1e-6:
             self.prev_prof = None
             return None
-        cur = self._profile(img, pan, self.fit)
+        cur = self._profile(img, pan, self.fit, ref)
         if self.prev_prof is None:
             self.prev_prof = cur
             return None
@@ -565,7 +674,7 @@ class Perceptor:
             return None
         shift = ks * step
         v_vis = shift / dt
-        if abs(v_vis - v_pred) > 0.06:
+        if abs(v_vis - v_pred) > 0.45:
             return None
         return v_vis
 
@@ -581,7 +690,8 @@ class Perceptor:
         v_pred = float(np.clip(v_pred, -0.05, 0.45))
 
         bev, valid = self.cam.sample_bev(img, self.pan)
-        fit = self._fit_lane(bev, valid, self.lat, self.heading_err)
+        self.road_ref = self._road_ref(bev, valid)
+        fit = self._fit_lane(bev, valid, self.lat, self.heading_err, ref=self.road_ref)
         lane_valid = False
         if dt > 0:
             pred_head = self.heading_err + (gz - v_pred * self.kappa) * dt
@@ -616,8 +726,13 @@ class Perceptor:
                 transition = True
             reinit = (self.reject_count >= 12 and fit["mode"] == "line"
                       and fit["rms"] < 0.005 and abs(gz) < 0.05 and abs(float(pan_cmd)) < 1e-6)
+            panning = abs(float(pan_cmd)) > 1e-6
             gate_ok = (not self.has_lane) or transition or reinit or (
                 abs(fit_head - pred_head) < 0.07 and abs(fit_lat - pred_lat) < 0.18)
+            if panning:
+                # while the camera is being driven away by the open-loop pan servo the
+                # view geometry is unknown; do not accept a lane fit as an absolute pose
+                gate_ok = False
             if gate_ok:
                 if transition:
                     self.lat = pred_lat
@@ -640,29 +755,70 @@ class Perceptor:
             else:
                 self.reject_count += 1
                 self.reject_total += 1
-        if not lane_valid:
+        if lane_valid:
+            self.blind_time = 0.0
+            self.hold_active = False
+        else:
             if dt > 0:
-                # during a vision outage keep propagating with the last lane curvature
-                # (the arc/straight geometry changes slowly over the ~1 s blind window)
-                self.heading_err = self.heading_err + (gz - v_pred * self.kappa) * dt
-                self.lat = self.lat - v_pred * math.sin(self.heading_err) * dt
-            self.fit = {"mode": "quad",
-                        "p": np.array([-self.lat, math.tan(self.heading_err), -0.5 * self.kappa]),
-                        "kappa": self.kappa, "rms": 0.0}
+                self.blind_time += dt
+            # For a short vision outage, propagate the absolute lane pose with gyro + speed.
+            # For a long outage (e.g. panning the camera away for many seconds), do not chase
+            # the drifting absolute pose: switch to a virtual lane snapshot at the car pose
+            # when the outage began and only regulate deviations from that snapshot
+            # (holds heading/lane on a straight, resists pan reaction torque).
+            panning_now = abs(float(pan_cmd)) > 1e-6
+            hold_after = 0.0 if panning_now else 1.2
+            if not self.hold_active and self.blind_time > hold_after:
+                self.hold_active = True
+                self.hold_lat = 0.0
+                self.hold_head = 0.0
+                self._hold_base_lat = self.lat
+                self._hold_base_head = self.heading_err
+                self.v_hold = self.v
+            if self.hold_active:
+                if dt > 0:
+                    self.hold_head += (gz - v_pred * self.kappa) * dt
+                    self.hold_lat -= v_pred * math.sin(self.hold_head) * dt
+                self.heading_err = self._hold_base_head
+                self.lat = self._hold_base_lat
+                self.fit = {"mode": "quad",
+                            "p": np.array([-self.hold_lat, math.tan(self.hold_head),
+                                           -0.5 * self.kappa]),
+                            "kappa": self.kappa, "rms": 0.0}
+            else:
+                if dt > 0:
+                    # short outage: inertial propagation with last lane curvature
+                    self.heading_err = self.heading_err + (gz - v_pred * self.kappa) * dt
+                    self.lat = self.lat - v_pred * math.sin(self.heading_err) * dt
+                self.fit = {"mode": "quad",
+                            "p": np.array([-self.lat, math.tan(self.heading_err),
+                                           -0.5 * self.kappa]),
+                            "kappa": self.kappa, "rms": 0.0}
             self.prev_prof = None
 
         # speed
-        v_vis = self._visual_speed(img, self.pan, dt, v_pred, lane_valid, pan_cmd)
+        v_vis = self._visual_speed(img, self.pan, dt, v_pred, lane_valid, pan_cmd,
+                                   ref=self.road_ref)
         if v_vis is not None:
-            self.v = v_pred + self.speed_blend * (v_vis - v_pred)
+            err = v_vis - v_pred
+            alpha = self.speed_blend if abs(err) < 0.08 else 0.60
+            self.v = v_pred + alpha * err
         else:
             self.v = v_pred
+        if self.hold_active and self.v_hold is not None and dt > 0:
+            # long vision outage: leak speed toward the last well-observed value with a
+            # 6 s time constant, rejecting slow accelerometer bias drift while still
+            # passing real braking/acceleration transients
+            k = 1.0 - math.exp(-dt / 6.0)
+            self.v = self.v + (self.v_hold - self.v) * k
         self.v = float(np.clip(self.v, -0.05, 0.45))
-        if abs(self.v) < 0.004 and dt > 0:
+        # low-speed deadband: IMU/visual-speed noise ~0.02-0.03 m/s would otherwise make a
+        # stopped car look like it is creeping (and break the stop / obstacle logic)
+        if abs(self.v) < 0.035 and dt > 0:
             self.v = 0.0
 
         # obstacle
-        det = self._detect_obstacle(img, self.pan)
+        det = self._detect_obstacle(img, self.pan, ref=self.road_ref)
         obs_valid = False
         obs_gap = None
         obs_lat = None

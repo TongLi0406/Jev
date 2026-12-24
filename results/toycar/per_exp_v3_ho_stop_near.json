@@ -7,56 +7,56 @@
   "safe": true,
   "decisions": 21,
   "time_s": 6.3,
-  "dist_s_m": 0.975,
+  "dist_s_m": 0.982,
   "path_m": 1.48,
   "max_abs_lat_m": 0.0004,
   "mean_abs_lat_m": 0.0003,
-  "final_lat_m": -0.0002,
+  "final_lat_m": -0.0004,
   "min_obstacle_gap_m": 0.439,
-  "final_obstacle_gap_m": 0.4497,
-  "max_speed_mps": 0.1988,
+  "final_obstacle_gap_m": 0.4425,
+  "max_speed_mps": 0.1983,
   "collisions": 0,
   "first_collision_t": null,
   "out_of_road_t": null,
-  "max_peak_current_A": 0.227,
-  "max_servo_force_Nm": 0.1015,
+  "max_peak_current_A": 0.222,
+  "max_servo_force_Nm": 0.0769,
   "choices": {
     "accelerate": 1,
     "keep_lane": 18,
     "brake": 2
   },
   "latency_ms_median": null,
-  "elapsed_s": 3.7,
+  "elapsed_s": 5.8,
   "frames": 0,
   "percept": {
     "lat_m": {
-      "mean": 0.0006,
-      "max": 0.0047,
+      "mean": 0.0005,
+      "max": 0.0056,
       "n": 21
     },
     "heading_deg": {
-      "mean": 0.0794,
-      "max": 0.6303,
+      "mean": 0.0576,
+      "max": 0.7563,
       "n": 21
     },
     "v_mps": {
-      "mean": 0.0059,
-      "max": 0.0331,
+      "mean": 0.005,
+      "max": 0.0509,
       "n": 21
     },
     "gap_m": {
-      "mean": 0.0239,
+      "mean": 0.024,
       "max": 0.055,
       "n": 21
     },
     "obs_lat_m": {
       "mean": 0.0018,
-      "max": 0.0071,
+      "max": 0.0067,
       "n": 21
     },
     "pan_rad": {
       "mean": 0.0001,
-      "max": 0.0003,
+      "max": 0.0004,
       "n": 21
     }
   }
