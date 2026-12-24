@@ -1,0 +1,31 @@
+[WARNING] failed to run offload-arch: binary not found.
+
+Loading weights:   0%|          | 0/723 [00:00<?, ?it/s]
+Loading weights:   1%|          | 6/723 [00:00<00:14, 50.19it/s]
+Loading weights:   2%|▏         | 12/723 [00:00<00:21, 32.70it/s]
+Loading weights:   2%|▏         | 16/723 [00:00<00:20, 34.43it/s]
+Loading weights:   3%|▎         | 21/723 [00:00<00:18, 38.98it/s]
+Loading weights:   4%|▎         | 27/723 [00:00<00:17, 39.80it/s]
+Loading weights:   4%|▍         | 32/723 [00:00<00:24, 28.71it/s]
+Loading weights:   5%|▍         | 36/723 [00:01<00:22, 30.87it/s]
+Loading weights:   6%|▌         | 40/723 [00:01<00:20, 32.66it/s]
+Loading weights:   6%|▌         | 45/723 [00:01<00:18, 36.63it/s]
+Loading weights:   7%|▋         | 50/723 [00:01<00:21, 30.87it/s]
+Loading weights:   8%|▊         | 55/723 [00:01<00:19, 34.82it/s]
+Loading weights:  10%|▉         | 69/723 [00:01<00:11, 56.85it/s]
+Loading weights:  11%|█         | 76/723 [00:01<00:14, 43.20it/s]
+Loading weights:  11%|█▏        | 82/723 [00:02<00:18, 34.06it/s]
+Loading weights:  12%|█▏        | 88/723 [00:02<00:17, 37.33it/s]
+Loading weights:  13%|█▎        | 93/723 [00:02<00:22, 28.42it/s]
+Loading weights:  14%|█▎        | 99/723 [00:02<00:19, 31.36it/s]
+Loading weights:  14%|█▍        | 103/723 [00:03<00:26, 23.74it/s]
+Loading weights:  15%|█▍        | 107/723 [00:03<00:28, 21.36it/s]
+Loading weights:  17%|█▋        | 120/723 [00:03<00:16, 37.45it/s]
+Loading weights: 100%|██████████| 723/723 [00:03<00:00, 201.34it/s]
+model loaded
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+WARNING:transformers.integrations.hub_kernels:`causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+WARNING:transformers.integrations.hub_kernels:`chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+{"seed": 400, "policy": "jev", "checkpoint": "runs/drive_sft_v4", "traffic": 0.3, "decisions": 12000, "steps": 36000, "done": false, "end_reason": "horizon", "dist_m": 7575.8, "path_m": 14024.8, "crash": false, "crash_vehicle": false, "crash_object": false, "crash_building": false, "crash_sidewalk": false, "out_of_road": false, "arrive_dest": false, "safe": true, "shield": false, "shield_overrides": 0, "choices": {"accelerate": 5664, "keep_lane": 6055, "coast": 159, "change_left": 11, "change_right": 9, "brake": 10, "nudge_right": 75, "nudge_left": 17}, "latency_ms_median": 351.0, "collision_events": [], "hit_by_other": 0, "scenario": "anting_1h"}
+SUMMARY {"tag": "anting1h_jev", "policy": "jev", "checkpoint": "runs/drive_sft_v4", "scenario": "anting_1h", "traffic": 0.3, "max_steps": 36000, "n": 1, "safe": 1, "crashes": [], "out_of_road": [], "mean_dist_m": 7575.8, "mean_path_m": 14024.8, "hit_by_other": 0, "collision_events": 0, "duration_s": 3600.0, "elapsed_s": 5515.2}

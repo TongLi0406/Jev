@@ -10,3 +10,6 @@ __pycache__/
 # per-decision eval frames (keep summaries/records)
 results/loop/_frames_*/
 results/**/_frames_*/
+
+# keep run logs of recorded evals
+!results/loop/*.log
