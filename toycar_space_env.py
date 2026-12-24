@@ -13,6 +13,8 @@ import numpy as np
 from toycar_env import (
     XML_SRC, IMG_W, IMG_H, GRAV, WHEELBASE,
     TAU_STALL_AXLE, OMEGA0_AXLE, TAU_CURRENT_LIMIT, steering_cmd, motor_current,
+    PAN_NO_LOAD_SPEED, PAN_TORQUE_MAX, PAN_SPEED_KP, PAN_FRICTION_FF, PAN_DAMPING,
+    wrap_pi,
 )
 from toycar_space_planner import obstacle_mask, world_to_car
 
@@ -290,7 +292,16 @@ class SpaceEnv:
             tau = throttle * TAU_STALL_AXLE - (TAU_STALL_AXLE / max(OMEGA0_AXLE, 1e-6)) * w
             tau = float(np.clip(tau, -TAU_CURRENT_LIMIT, TAU_CURRENT_LIMIT))
         self.d.qfrc_applied[self.AXLE_D] = tau
-        self.d.qfrc_applied[self.PAN_D] = 0.0
+        # MG90S 360 连续舵机云台速度环（与 toycar_env 一致，每物理步刷力矩）；
+        # 指令为 0 时与第一阶段一致完全断电滑行，保证旧模式（oracle/rgb）物理完全可复现。
+        if abs(pan_speed_cmd) < 1e-9:
+            taup = 0.0
+        else:
+            wp = float(self.d.qvel[self.PAN_D])
+            taup = PAN_SPEED_KP * (pan_speed_cmd * PAN_NO_LOAD_SPEED - wp)
+            taup += math.copysign(PAN_FRICTION_FF, pan_speed_cmd) + PAN_DAMPING * pan_speed_cmd * PAN_NO_LOAD_SPEED
+            taup = float(np.clip(taup, -PAN_TORQUE_MAX, PAN_TORQUE_MAX))
+        self.d.qfrc_applied[self.PAN_D] = taup
         return tau
 
     def _update_kin(self):
@@ -302,6 +313,7 @@ class SpaceEnv:
         self.v_fwd = math.cos(self.yaw) * vx_w + math.sin(self.yaw) * vy_w
         self.v_lat = -math.sin(self.yaw) * vx_w + math.cos(self.yaw) * vy_w
         self.pan = float(q[self.PAN_Q])
+        self.pan_rate = float(self.d.qvel[self.PAN_D])
 
     def reset(self, x=None, y=None, yaw=0.0, settle=True):
         sc = self.arena
@@ -340,6 +352,7 @@ class SpaceEnv:
         return {
             "t": round(self.time, 3), "x": round(self.x, 4), "y": round(self.y, 4),
             "yaw": round(self.yaw, 4), "v": round(self.v_fwd, 4),
+            "pan": round(self.pan, 4),
             "goal_x": gx, "goal_y": gy, "goal_dist": round(dist, 4),
         }
 
@@ -361,9 +374,10 @@ class SpaceEnv:
         bx, by = self.arena["bounds"]
         return not (bx[0] <= self.x <= bx[1] and by[0] <= self.y <= by[1])
 
-    def step(self, steer=0.0, throttle=0.0):
+    def step(self, steer=0.0, throttle=0.0, pan=0.0):
         steer = float(np.clip(steer, -1.0, 1.0))
         throttle = float(np.clip(throttle, -1.0, 1.0))
+        pan = float(np.clip(pan, -1.0, 1.0))
         n_steps = int(round(self.STEP_DT / self.dt))
         lim = 3.0 * self.dt
         max_cur = 0.0
@@ -371,7 +385,7 @@ class SpaceEnv:
             # 软启动：与 toycar_env 一致，限制油门变化率
             du = throttle - self.u_ramp
             self.u_ramp += float(np.clip(du, -lim, lim))
-            tau = self._apply(steer, self.u_ramp)
+            tau = self._apply(steer, self.u_ramp, pan)
             max_cur = max(max_cur, motor_current(tau))
             mujoco.mj_step(self.m, self.d)
             self.time += self.dt
@@ -421,6 +435,65 @@ class SpaceEnv:
         pos = np.array(self.d.cam_xpos[cid], dtype=np.float32)
         rot = np.array(self.d.cam_xmat[cid], dtype=np.float32).reshape(3, 3)
         return pos, rot, float(self.m.cam_fovy[cid])
+
+    # ---------- pan / active vision ----------
+    def pan_cmd_toward(self, target_rel, gain=1.8, min_cmd=0.25):
+        """朝向目标相对角（rad，wrap 到 [-pi,pi]）的云台速度指令。"""
+        err = wrap_pi(float(target_rel) - self.pan)
+        if abs(err) < 0.02:
+            return 0.0
+        mag = min(1.0, max(float(min_cmd), float(gain) * abs(err)))
+        return math.copysign(mag, err)
+
+    def pan_to(self, target_rel, speed=1.0, tol=0.05, max_steps=60,
+               steer=0.0, throttle=0.0):
+        """物理转动云台到相对车身的目标角，返回残余误差（rad）。"""
+        for _ in range(int(max_steps)):
+            err = wrap_pi(float(target_rel) - self.pan)
+            if abs(err) <= tol:
+                break
+            cmd = self.pan_cmd_toward(target_rel) * float(speed)
+            self.step(steer, throttle, pan=cmd)
+        return wrap_pi(float(target_rel) - self.pan)
+
+    def scan_panorama(self, n_views=12, speed=1.0, on_view=None):
+        """出发前「环视一圈」：车停住，云台连续匀速转满 360° 并采 n_views 帧深度。
+
+        返回视图列表（每项含 pan、depth、cam_pos、cam_rot、fovy 与当时车位姿）。
+        旋转过程是真实物理伺服匀速转动（约 2 s）；每帧外参取实际关节角，投影无近似。
+        结束时云台回到车头前方（关节角归一化到 [-pi, pi)）。
+        """
+        start = float(self.pan)
+        end = start + 2.0 * math.pi
+        n_views = int(n_views)
+        views = []
+
+        def capture():
+            depth = self.render_depth()
+            cpos, crot, fovy = self.camera_extrinsics()
+            item = {
+                "pan": float(self.pan), "depth": depth, "cam_pos": cpos,
+                "cam_rot": crot, "fovy": fovy,
+                "x": float(self.x), "y": float(self.y), "yaw": float(self.yaw),
+            }
+            views.append(item)
+            if on_view is not None:
+                on_view(item)
+
+        capture()
+        next_k = 1
+        for _ in range(160):
+            if next_k >= n_views and self.pan >= end - 0.03:
+                break
+            self.step(0.0, 0.0, pan=float(speed))
+            while next_k < n_views and self.pan >= start + 2.0 * math.pi * next_k / n_views:
+                capture()
+                next_k += 1
+        # 已转满 2π：直接归一化回起始朝向（物理上同一朝向），避免后续角度累计
+        self.d.qpos[self.PAN_Q] = wrap_pi(start)
+        mujoco.mj_forward(self.m, self.d)
+        self._update_kin()
+        return views
 
     def close(self):
         if self.renderer is not None:
