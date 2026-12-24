@@ -26,6 +26,11 @@ ANTING_LONG = ("SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSX" * 8)
 LONG_1H_STEPS = 36000  # 3600 s sim at 0.1 s per env step
 LONG_HORIZON = 100000
 
+# Real OSM Anting loop (data/osm/anting_route_loop.json, 18.68 km, 47 detected turns),
+# first 1.6 km converted by osm_to_blocks.py: 5 real turns -> 5 Curve blocks, 26 blocks total.
+# Synthetic PG blocks approximating the real turn order/spacing, NOT exact GIS geometry.
+OSM_ANTING_SMOKE = "SSSSCSSSSSSSSCSSCSCSSCSSSS"
+
 SCENARIOS = {
     "dev": {"seeds": DEV_SEEDS, "traffic": 0.3, "max_steps": 300},
     "dev_dense": {"seeds": DEV_SEEDS, "traffic": 0.5, "max_steps": 300},
@@ -33,6 +38,11 @@ SCENARIOS = {
     "test_dense": {"seeds": TEST_SEEDS, "traffic": 0.5, "max_steps": 300},
     # Long continuous driving (single episode, collisions are counted but do not end the episode)
     "anting_smoke": {"seeds": [400, 401], "traffic": 0.3, "max_steps": 300, "map": ANTING_BASE},
+    # Real OSM-derived turns smoke: ~1.9 km, 5 curve blocks.
+    "anting_osm_smoke": {
+        "seeds": [400], "traffic": 0.3, "max_steps": 1800, "map": OSM_ANTING_SMOKE,
+        "horizon": LONG_HORIZON, "continuous": True, "local_traffic": True, "speed_limit": 4.3,
+    },
     # speed_limit 4.3 m/s (~15.5 km/h) keeps the 14.9 km corridor near ~1 hour driving time.
     "anting_1h": {
         "seeds": [400], "traffic": 0.3, "max_steps": LONG_1H_STEPS,
