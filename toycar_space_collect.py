@@ -5,7 +5,8 @@
 
 数据格式与玩具车 JevAny SFT 完全一致：state（任务+车速+目标方位+8 扇区 360° 深度记忆+近障碍+
 记忆路径引导+7 个候选方向在记忆地图上的净空/导航势能/目标缩短评估）、
-media（前视 RGB 图像 frames/xxx.png）、questions.action.criteria（7 个方向选项）、label。
+media（前视 RGB 图像 frames/xxx.png，160×120 4:3，对齐实车 Orbbec Astra Mini S）、
+questions.action.criteria（7 个方向选项）、label。
 专家标签来自第二阶段连续记忆导航规划器（follow_nav / plan_memory）的转向分箱。
 """
 import argparse

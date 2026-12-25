@@ -63,6 +63,14 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
     排除专家自身超时的 seed207 后 628 帧 **0.922 / 0.997**）。20 块未见场地带低层护栏 **20/20 安全到达，平均 36.73 s，与专家逐决策一致率 93.5%**；
     关闭护栏纯策略同样 **20/20 安全，平均 33.17 s（一致率 95.0%，0 护栏修正）**，推理中位 368 ms/决策。轻量 MLP（<1 ms）仍作为纯 NumPy 部署方案保留，
     Jev v2 证明 4B VLM 可以直接从「360° 深度记忆 + 候选方向评估」文本中学会无车道选向与避障。
+  - **实车 RGB-D 对齐（Orbbec Astra Mini S）+ 仿真/Jev/MLP v3**：实车拍板换 **Astra Mini S**（3D 结构光，USB 2.0，84.9×20.0×19.6 mm，0.4–2.0 m，深度/彩色 640×480@30，
+    深度 FOV H58.4°×V45.5°，<2.4 W，DF13-5P）；FreeCAD 重做 `camera_bracket`（相机中心前移 +22.5 mm 至 (110,0,174.2)，下俯 0.10 rad，夹持式，校验干涉 0），
+    导出 `camera_bracket.stl` + PrusaSlicer 切片 `gcode/camera_bracket.gcode`（PETG 40%、3 圈壁、含支撑、约 4h32m）；同步更新 `toycar/` 设计/BOM/机械文档。
+    MuJoCo 空间仿真对齐实车传感器：**160×120（4:3）、fovy 45.5°、有效深度 0.40–2.00 m（<0.4 m 盲区）+1.5% 随机丢点、相机位置 (110,0,174.2)、质量估 60 g**。
+    重采 SFT 2747/766 帧（配平 1793，最长状态 777 token）与 MLP 特征 1933/560 + DAgger 2770；新基准下分层专家 **19/20**（seed19 80 s 超时，平均 40.24 s），
+    MLP v3b 验证 0.786/0.998、闭环带护栏 19/20（40.1 s，同样仅 seed19 超时）、no-guard **20/20（33.48 s，一致率 77.2%）**；Jev v3（暖启动 v2 step456 微调 45 步）
+    全量验证 **0.940/0.999**（v2 zero-shot 0.944/0.999）、闭环 no-guard **20/20（34.02 s，一致率 92.2%，0 护栏修正）**、带护栏 **19/20（39.9 s，一致率 93.0%）**，
+    唯一失败同为 seed19（与专家/MLP 一致，护栏反打/倒车陷入循环）；演示 `space_jev_v3_astra_demo_seed12.mp4`。
 
 ## 目录
 
@@ -83,7 +91,7 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
 | `toycar_collect.py` | 选项专家数据采集（JevAny SFT 格式 + 配平 `train_bal.jsonl`） |
 | `toycar_dagger.py` | 用 v2 闭环失败帧 + 专家修正标签构建 v3 DAgger 数据（`data/toy_sft_v3`） |
 | `toycar_video.py` | 把保存的帧编码为 mp4（`.venv`，cv2） |
-| `toycar_space_env.py` | 无车道随机空间场地（系统 Python/MuJoCo）：随机障碍体积/地面纹理块/终点/边界，160×96 RGB + 深度相机，可达性 BFS；MG90S 云台物理转动、出发前 360° 全景深度扫描 `scan_panorama` |
+| `toycar_space_env.py` | 无车道随机空间场地（系统 Python/MuJoCo）：随机障碍体积/地面纹理块/终点/边界，**160×120 4:3 RGB-D（对齐实车 Astra Mini S：fovy 45.5°、有效深度 0.40–2.00 m、1.5% 丢点、相机中心 (110,0,174.2)、质量估 60 g）**，可达性 BFS；MG90S 云台物理转动、出发前 360° 全景深度扫描 `scan_panorama` |
 | `toycar_space_planner.py` | 无车道空间 BEV 栅格（28×20，0.07 m）、真值/深度投影、候选弧局部规划、`space_summary` 空间扇区摘要（第一阶段） |
 | `toycar_space_memory.py` | 第二阶段：360° 深度世界占据/自由地图（0.05 m 栅格）、全局 Dijkstra 导航势场、纯追踪 + 记忆安全校验、带倒车候选弧的记忆规划 |
 | `toycar_space_data.py` | 自动生成 RGB -> BEV 占据监督数据（默认 `data/space_v1`，本地） |
@@ -97,7 +105,7 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
 | `toycar_space_video.py` | 第三阶段演示视频：前视帧 + 真实场地俯视轨迹 + 决策/护栏叠加（`.venv` cv2/PIL） |
 | `collect_labeled.py` / `make_balanced.py` / `collect_dagger.py` | MetaDrive 数据采集/配平/DAgger |
 | `eval_checkpoint.py` / `trace_seed.py` | 离线验证集评测 / 单种子诊断 |
-| `train_drive_v*.toml` / `train_toy_v*.toml` / `train_space_v1.toml` / `train_space_v2.toml` | JevAny 训练配置（MetaDrive、toycar、无车道空间高层 Jev 实验 v1/v2） |
+| `train_drive_v*.toml` / `train_toy_v*.toml` / `train_space_v1.toml` / `train_space_v2.toml` / `train_space_v3_astra.toml` | JevAny 训练配置（MetaDrive、toycar、无车道空间高层 Jev 实验 v1/v2/v3-Astra） |
 | `results/loop/` | MetaDrive 闭环结果（`*.summary.json` / `*.jsonl`） |
 | `results/toycar/` | 玩具车闭环结果（summary/jsonl/帧/mp4） |
 | `results/toycar_space/` | 无车道空间结果（阶段一/二/三 json、记忆地图、MLP 权重、Jev v2 验证/闭环与演示 mp4/海报） |
@@ -438,6 +446,33 @@ hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚
   `toycar_space_agent.py`、`toycar_space_collect.py`、`toycar_space_jev.py`；本地数据 `data/space_sft_v2_enriched`、本地检查点
   `runs/space_jev_v2/checkpoints/step-000456`（最终权重 `adapter_model.safetensors` 用 LFS 上传，`head.pt` 等随仓库保存；60–420 步检查点仅本地保留）。
 
+### 实车 RGB-D 对齐（Orbbec Astra Mini S）+ 仿真 v3 + Jev/MLP 重训闭环
+
+- **实车选型与文档/结构件（`../toycar/`）**：
+  - 传感器：**Orbbec Astra Mini S**（3D 结构光，USB 2.0，84.9×20.0×19.6 mm，0.4–2.0 m，深度/彩色 640×480@30 fps，深度 FOV H58.4°×V45.5°、彩色 H63.1°×V49.4°，1 m 精度 ±3 mm 级，<2.4 W/峰值 <500 mA，DF13-5P 连接器），替换原单目 USB 相机装云台。
+  - 文档：`toycar/autonomy/design.md` §2/§3/§10 更新感知表、RGB-D 选型说明与决策记录；`toycar/kicad/BOM.csv` 外购模块区新增 `EXT_CAM_RGBD`（Astra Mini S）与 `EXT_CAM_USB`（USB2.0 屏蔽双绞 4 芯线约 35 cm）；`toycar/kicad/design_notes.md` §1 电源预算改为 5V_PI（Pi 5 USB-A 典型 0.35 A / 峰值 0.5 A，经现有 6 线滑环 4 线；**载板无需改线，CSI 座仍 DNP**）；`toycar/freecad/print_notes.md` 更新支架尺寸、装配、走线与打印说明。
+  - 新相机支架 `camera_bracket`（`toycar/freecad/build_parts.py` 重做）：相机舱 84.9×20.0×19.6 mm、相机中心 **(110.0, 0, 174.2)**（相对云台轴前移 22.5 mm）、固定下俯 **0.10 rad**；保留原底座四孔/侧塔/滑环顶桥接口与 O6 走线孔；新增倾斜托板（x 22.5..47.5、y ±45.5、z 7.1..10.1）、端夹壁、顶部压条、后角限位（中间留 DF13-5P 出线）、前低挡边与中央垫块，夹持相机机身（泡棉 + 可选扎带，无需打相机螺钉）。外廓 66.7×91.0×57.8 mm、体积 34.1 cm³；FreeCAD 校验：相机包络与支架干涉 **0**、绕云台轴 24×15° 扫掠对中心柱/滑环 Ø13.6 干涉 **0**；导出 `toycar/freecad/stl/camera_bracket.stl`。
+  - 切片：PrusaSlicer 2.9.8（MK3S / 0.20mm QUALITY / Generic PETG，240 °C、热床 80 °C、3 圈壁、40% 填充、支撑）生成 `toycar/freecad/gcode/camera_bracket.gcode`（17.1 m 料、预计 4h32m；托板下方与顶部压条下方需支撑，打印后清屑）。**尚未实际打印/装车试样**。
+- **MuJoCo 传感器对齐（`toycar_space_env.py` / `toycar_space_memory.py`）**：
+  - 渲染分辨率 **160×120（4:3）**（原 160×96），`fovy=45.5°`（水平 FOV≈58.4°）；深度仅 **0.40–2.00 m** 有效（原 0.06–4.5 m；<0.4 m 盲区、>2 m 无效），`render_depth` 每帧约 1.5% 像素随机丢点（0），距离噪声沿用 `noise_sigma=0.004 m`；`depth_to_world` 仅接受 0.40–2.00 m 点。
+  - 相机中心由 global (87.5,0,174.2) 前移到 **(110.0,0,174.2)**、下俯 0.10 rad；相机质量按估计 0.060 kg、相机支架 0.022 kg 写入；通过 `build_arena_xml` 在内存中替换，**未修改 `toycar/sim/toycar_mujoco.xml`**；旧车道阶段 `toycar_env.py` 保持旧 640×360 参数不变。
+- **重采数据**：`data/space_sft_v3_astra`（训练 100–127 / 验证 200–207）：train 2747 / val 766 / 配平 1793（hard_left 166 / left 288 / slight_left 300 / straight 300 / slight_right 300 / right 246 / hard_right 193；225 步/epoch）；状态文本平均 761 token、最长 777（全部 <1024）；MLP 特征 `data/space_policy_v3_astra` 1933/560（20+6 场地全部安全）；DAgger 2770 帧（MLP v3 闭环采 100–127，26/28 安全）。新传感器下训练 28 场地与验证 8 场地专家均安全到达。
+- **新传感器基准（20 未见场地 seeds 0–19）**：
+
+| 策略 | 安全 | 平均时间 | 最小间隙 | 护栏修正 | 右转观察 | 与专家一致率 |
+|---|---|---|---|---|---|---|
+| 分层专家（带护栏） | 19/20 | 40.24 s | — | 55 步 | 25 | — |
+| MLP v3b（带护栏） | 19/20 | 40.10 s | 0.171 m | 53 决策 / 110 步 | 24 | 75.6% |
+| MLP v3b（no-guard） | **20/20** | 33.48 s | 0.141 m | 0 | 22 | 77.2% |
+| **Jev v3 step45（带护栏）** | 19/20 | 39.90 s | 0.171 m | 37 决策 / 74 步 | 24 | **93.0%** |
+| **Jev v3 step45（no-guard）** | **20/20** | **34.02 s** | 0.141 m | 0 | 26 | **92.2%** |
+
+  - 唯一失败均为 **seed19**：专家/MLP v3b/Jev v3 带护栏都在 80 s 超时（78–81 决策、倒车 81–84 步、护栏修正 26–35 步），回到 0.4 m 盲区 + 窄通道下“护栏改向 ↔ 倒车脱困”循环；关闭护栏后 MLP/Jev 都能安全到达 seed19（36.3 s / 36.1 s），说明不是原始策略不会走。与 v2 理想深度下 20/20（专家 36.88 s）相比，新传感器更接近实车但基准本身变难；要恢复 20/20 需叠加实车已有的 TF-Luna 单点（>2 m）/近场补盲（或 VL53L5CX）。
+- **Jev v3 训练与验证**：`train_space_v3_astra.toml` 从 v2 step-000456 暖启动，lr 4e-5；160×120 图像使单帧训练耗时约 2.1–2.3 s（checkpointing=1）。160 帧验证在 0/45/90 步为 0.9125 / 0.9188 / 0.9063（NLL 0.237 / 0.445 / 0.341），验证平台后在第 90 步提前停止（26.9 min，保留 step-000045 与 step-000090；原计划 2 轮 450 步未跑完）。全量 766 帧逐帧评测：v2 step456 zero-shot（未见过 Astra 对齐数据）**exact 0.9439 / 相邻 0.9987**；v3 step45 **0.9399 / 0.9987**（推理中位 349.8 ms）；v3 step90 **0.9347 / 0.9987**（340.2 ms）；结论是增强状态文本已把决策信息放在文本侧，图像 160×96→160×120 的视场/条纹变化对 zero-shot 影响很小，少量微调不提升全量精确率，闭环采用 step-000045。各类召回（step45）：hard_left 0.923 / left 1.0 / slight_left 0.857 / straight 0.979 / slight_right 0.885 / right 0.977 / hard_right 1.0。
+- **演示产物**：`results/toycar_space/space_jev_v3_astra_demo_seed12.mp4` / `.png` / `space_jev_v3_astra_demo.json`（Astra 对齐、带护栏、seed12：53.0 s、146 决策、0 护栏修正、最小间隙 0.191 m；4:3 前视帧 + 俯视轨迹）。
+- **产物**：`results/toycar_space/` 新增 `space_hier_expert_eval_astra.json`、`space_policy_mlp_v3.npz`、`space_policy_mlp_v3_metrics.json`、`space_policy_mlp_v3b.npz`、`space_policy_mlp_v3b_metrics.json`、`space_policy_mlp_v3b_eval.json`、`space_policy_mlp_v3b_noguard20.json`、`space_jev_v3_astra_val_step045.json`、`space_jev_v3_astra_val_step090.json`、`space_jev_v2_val_astra.json`、`space_jev_v3_astra_train_metrics.json`、`space_jev_v3_astra_eval.json`、`space_jev_v3_astra_noguard20.json`、`space_jev_v3_astra_demo.json` 及 mp4/png；代码 `train_space_v3_astra.toml`、`toycar_space_env.py`、`toycar_space_memory.py`、`toycar_space_collect.py`、`toycar_space_jev.py`、`toycar_space_video.py`、`../toycar/freecad/build_parts.py`、`stl/camera_bracket.stl`、`gcode/camera_bracket.gcode`、`print_notes.md`、`autonomy/design.md`、`kicad/BOM.csv`、`kicad/design_notes.md`。
+- **诚实局限**：① 仿真深度仍是理想 z-buffer + 高斯 4 mm + 1.5% 随机丢点，未模拟结构光真实失效（强阳光/镜面/透明/黑色吸光、边缘飞点、距离相关噪声），也未模拟 TF-Luna 单点，故盲区/远距下专家与带护栏策略均 19/20；② 新相机/支架质量与质心为估算值，需到货称重；③ 3D 打印 G-code 已生成但未实际打印装车，Astra Mini S 未到货，Pi 5 ARM64 SDK/OpenNI2、USB2 640×480@30 取流与深度/彩色/云台外参标定均待实车验证；④ Jev v3 只微调 90/450 步（验证平台早停），闭环为单次 20 场地结果；⑤ 旧车道阶段仿真与模型仍为 640×360 理想相机，未迁移。
+
 ## 模型链接（不随仓库上传，本地保存）
 
 - 基座模型：`Qwen/Qwen3.5-4B`（ModelScope: <https://modelscope.cn/models/Qwen/Qwen3.5-4B>）
@@ -448,10 +483,11 @@ hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚
   - toycar：`drive_toy_v1`、`drive_toy_v2`、`drive_toy_v3`（`runs/` 本地保存；`adapter_model.safetensors` 用 LFS 上传）
   - 每个目录包含 `adapter_model.safetensors`、`adapter_config.json`、`head.pt`、`training_config.json`、`training_metrics.json`、`trainer_state.json`
 - 第三阶段空间高层模型：
-  - 独特空间决策 MLP：`results/toycar_space/space_policy_mlp_v2b.npz`（约 1.7 万参数，含归一化均值/方差，随仓库保存）+ `_metrics.json`
+  - 独特空间决策 MLP：`results/toycar_space/space_policy_mlp_v2b.npz`（约 1.7 万参数，含归一化均值/方差，随仓库保存）+ `_metrics.json`；Astra 对齐版 `space_policy_mlp_v3.npz`（特征版）与 `space_policy_mlp_v3b.npz`（+DAgger，闭环 no-guard 20/20）+ `_metrics.json`
   - Jev 空间 LoRA v1 基线：`runs/space_jev_v1/checkpoints/step-000120`（本地，训练到 120/223 步）
   - Jev 空间 LoRA v2：`runs/space_jev_v2/checkpoints/step-000456`（完整 2 轮 456 步，闭环 20/20；`adapter_model.safetensors` 用 LFS 上传，`adapter_config.json`、`head.pt`、`trainer_state.json`、`training_config.json`、`training_metrics.json` 随仓库保存；同目录 60/120/180/240/300/360/420 步检查点仅本地保留）
-- 训练/评测数据：MetaDrive `data/drive_sft_v4/`；toycar `data/toy_sft_v1/`、`data/toy_sft_v2/`；空间高层 `data/space_sft_v1/`、`data/space_sft_v2_enriched/`（JevAny SFT）、`data/space_policy_v1_v2/`（72 维特征 + DAgger，均本地）
+  - Jev 空间 LoRA v3（Astra 对齐，暖启动 v2 step-000456 微调 45/90 步）：`runs/space_jev_v3_astra/checkpoints/step-000045`（最终闭环用）、`step-000090`（仅本地）
+- 训练/评测数据：MetaDrive `data/drive_sft_v4/`；toycar `data/toy_sft_v1/`、`data/toy_sft_v2/`；空间高层 `data/space_sft_v1/`、`data/space_sft_v2_enriched/`、`data/space_sft_v3_astra/`（JevAny SFT）、`data/space_policy_v1_v2/`、`data/space_policy_v3_astra/`（72 维特征 + DAgger，均本地）
 
 ## 复现命令（Windows / ROCm，`.venv` 复用 `C:\Users\TL\rocm-env`）
 
@@ -520,6 +556,23 @@ C:\Python314\python.exe toycar_space_policy_dagger.py --weights results/toycar_s
 C:\Python314\python.exe toycar_space_collect.py --eval-expert --eval-seeds 0-19 --eval-json results/toycar_space/space_hier_expert_eval.json --max-time 80
 .venv\Scripts\python.exe toycar_space_jev.py --policy mlp --mlp-weights results/toycar_space/space_policy_mlp_v2b.npz --seeds 12 --frames --tag space_policy_demo
 .venv\Scripts\python.exe toycar_space_video.py --json results/toycar_space/space_policy_mlp_v2b_demo_seed12.json --frames-dir results/toycar_space/_frames_space_policy_demo_seed12 --out results/toycar_space/space_policy_mlp_v2b_demo_seed12.mp4 --fps 6 --poster results/toycar_space/space_policy_mlp_v2b_demo_seed12.png
+# 第三阶段（v3）：仿真深度对齐实车 Orbbec Astra Mini S 后重采/重训/闭环（专家 19/20，seed19 为盲区+窄通道超时）
+C:\Python314\python.exe toycar_space_collect.py --eval-expert --eval-seeds 0-19 --eval-json results/toycar_space/space_hier_expert_eval_astra.json --max-time 80
+C:\Python314\python.exe toycar_space_collect.py --collect --train-seeds 100-127 --val-seeds 200-207 --out data/space_sft_v3_astra --cap 300
+$env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_space_v3_astra.toml
+.venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 0-19 --tag space_jev_v3_astra_eval
+.venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 0-19 --no-guard --tag space_jev_v3_astra_noguard20
+.venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 12 --tag space_jev_v3_astra_demo --frames
+.venv\Scripts\python.exe toycar_space_video.py --json results/toycar_space/space_jev_v3_astra_demo.json --frames-dir results/toycar_space/_frames_space_jev_v3_astra_demo_seed12 --out results/toycar_space/space_jev_v3_astra_demo_seed12.mp4 --fps 6 --poster results/toycar_space/space_jev_v3_astra_demo_seed12.png
+C:\Python314\python.exe toycar_space_collect.py --collect-features --feat-train-seeds 100-119 --feat-val-seeds 200-205 --feat-out data/space_policy_v3_astra
+.venv\Scripts\python.exe toycar_space_policy_train.py --data data/space_policy_v3_astra --out results/toycar_space/space_policy_mlp_v3.npz --epochs 300 --hidden 96 --lr 0.002 --weight-decay 0.0005 --class-weight sqrt
+C:\Python314\python.exe toycar_space_policy_dagger.py --weights results/toycar_space/space_policy_mlp_v3.npz --seeds 100-127 --out data/space_policy_v3_astra/dagger_r1.jsonl --max-time 80
+.venv\Scripts\python.exe toycar_space_policy_train.py --data data/space_policy_v3_astra --extra dagger_r1.jsonl --out results/toycar_space/space_policy_mlp_v3b.npz --epochs 300 --hidden 96 --lr 0.002 --weight-decay 0.0005 --class-weight sqrt
+.venv\Scripts\python.exe toycar_space_jev.py --policy mlp --mlp-weights results/toycar_space/space_policy_mlp_v3b.npz --seeds 0-19 --tag space_policy_mlp_v3b_eval
+.venv\Scripts\python.exe toycar_space_jev.py --policy mlp --mlp-weights results/toycar_space/space_policy_mlp_v3b.npz --seeds 0-19 --no-guard --tag space_policy_mlp_v3b_noguard20
+# 实车结构件：FreeCAD 重做支架 + PrusaSlicer 切片（toycar 目录）
+D:\FreeCAD\bin\freecadcmd.exe d:\models\toycar\freecad\build_parts.py
+D:\PrusaSlicer\prusa-slicer-console.exe --export-gcode --printer-profile "Original Prusa i3 MK3S & MK3S+" --print-profile "0.20mm QUALITY @MK3" --material-profile "Generic PETG" --temperature 240 --bed-temperature 80 --fill-density 40% --perimeters 3 --support-material --output gcode\camera_bracket.gcode stl\camera_bracket.stl
 ```
 
 ## 版本记录
@@ -538,3 +591,4 @@ C:\Python314\python.exe toycar_space_collect.py --eval-expert --eval-seeds 0-19 
 - `v10`：无车道可通行空间第二阶段（`toycar_space_memory.py` + env 云台物理/`scan_panorama` + eval 主动视觉）：出发前「环视一圈」12 视角 360° 深度写入 0.05 m 持久世界地图，全局 Dijkstra 导航势场 + 纯追踪 + 记忆安全校验，倒车先转后视并保持后视，右转前停稳先看左 60° 再看右 60° 再回正；20 场地 **oracle 20/20（38.7 s）、深度记忆 20/20（36.7 s，含 2.0 s 环视，0 碰撞/出界，最小间隙 0.17 m）**，修复 seed12 侧后方擦碰；18/20 场地共 28 次右转左右观察；产物 `results/toycar_space/space_eval_v2.json`、`space_memory_demo.png`
 - `v11`：无车道可通行空间第三阶段（`toycar_space_choices.py`/`agent.py`/`collect.py`/`server.py`/`jev.py`/`policy_train.py`/`policy_dagger.py`/`video.py` + `train_space_v1.toml`）：7 方向选项目标点与专家转向分箱对齐（专家护栏修正 151→19）；72 维空间特征（含候选方向净空/导航势能/目标进展/记忆连通方向）训练轻量决策 MLP（约 1.7 万参数，<1 ms）+ 28 场地 DAgger 2722 帧；20 未见场地 **MLP 20/20 安全（37.12 s，最小间隙 0.191 m，与专家一致率 77.6%，右转观察 25 次）**，分层专家 20/20（36.88 s）；演示 `space_policy_mlp_v2b_demo_seed12.mp4`；Jev LoRA 4B 实验训练至 120 步（验证 0.412/0.369）与闭环探针记录，作为后续更丰富摘要重训基线
 - `v12`：无车道可通行空间第三阶段（续）Jev 4B LoRA v2：状态文本新增「记忆路径引导 + 7 候选方向净空/导航势能/势能改善/目标缩短评估」（与 MLP 72 维特征共用 `spatial_summary`，逐值回归一致）；重采 `data/space_sft_v2_enriched` 2723/705 帧配平 1818，`train_space_v2.toml` 从 v1 step-120 暖启动训练 2 轮 456 步（77.8 min），验证 160 帧 exact 0.381→**0.950**，全量 705 帧 **0.894 / 相邻 0.963**（排除专家自身超时的 seed207 后 628 帧 0.922 / 0.997）；20 未见场地 **Jev v2 带护栏 20/20（36.73 s，与专家一致率 93.5%，护栏修正 21 决策/50 步）**，**no-guard 纯策略 20/20（33.17 s，一致率 95.0%，0 护栏修正，最小间隙 0.141 m）**，推理中位 368 ms；产物 `space_jev_v2_eval.json`、`space_jev_v2_noguard20.json`、`space_jev_v2_val_step456.json`、`space_jev_v2_train_metrics.json`，演示 `space_jev_v2_demo_seed12.mp4`（带护栏）与 `space_jev_v2_noguard_demo_seed12.mp4`（纯策略），本地检查点 `runs/space_jev_v2/checkpoints/step-000456`
+- `v13`：实车 RGB-D 对齐（Orbbec Astra Mini S）+ 仿真/Jev/MLP v3：`../toycar` 更新 `autonomy/design.md`、`kicad/BOM.csv`（外购 `EXT_CAM_RGBD`/`EXT_CAM_USB`）、`kicad/design_notes.md`（5V_PI 经 Pi5 USB-A 0.35/0.5 A，载板不改线）、`freecad/build_parts.py` 重做 `camera_bracket`（相机舱 84.9×20×19.6、中心 (110,0,174.2)、下俯 0.10 rad、外廓 66.7×91×57.8、体积 34.1 cm³、包络与 360° 扫掠干涉 0）并导出 `stl/camera_bracket.stl` + `gcode/camera_bracket.gcode`（PETG 40%/3 圈/含支撑/4h32m）；`toycar_space_env.py`/`toycar_space_memory.py` 对齐 Astra（160×120 4:3、fovy 45.5°、有效深度 0.40–2.00 m、1.5% 丢点、相机前移 22.5 mm，未改 `toycar_mujoco.xml`）；重采 `data/space_sft_v3_astra` 2747/766（配平 1793，最长 777 token）、特征 1933/560 + DAgger 2770；新基准 20 场地：分层专家 19/20（40.24 s，seed19 超时）、**MLP v3b 带护栏 19/20（40.10 s，一致率 75.6%）/no-guard 20/20（33.48 s，77.2%）**；Jev v3（暖启动 v2 step456，微调 90/450 步后早停，全量验证 0.940/0.999，v2 zero-shot 0.944/0.999）**带护栏 19/20（39.90 s，一致率 93.0%）/no-guard 20/20（34.02 s，一致率 92.2%，0 护栏修正，最小间隙 0.141 m，推理中位 372 ms）**，唯一失败同为 seed19（护栏改向↔倒车脱困循环，no-guard 可安全通过）；演示 `space_jev_v3_astra_demo_seed12.mp4`；产物 `space_hier_expert_eval_astra.json`、`space_policy_mlp_v3b_*`、`space_jev_v3_astra_{val_step045,val_step090,train_metrics,eval,noguard20}.json`、`space_jev_v2_val_astra.json`

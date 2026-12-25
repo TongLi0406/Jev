@@ -147,7 +147,17 @@ def sample_arena(seed=0):
     raise RuntimeError(f"cannot sample reachable arena for seed={seed}")
 
 
-def build_arena_xml(arena, fovy=48.0, cam_pitch=0.10):
+# Orbbec Astra Mini S 实车 RGB-D 相机参数（2026-12-25 对齐）
+ASTRA_WIDTH, ASTRA_HEIGHT = 160, 120   # 4:3（原生 640×480 下采样），水平/垂直 FOV 与实车一致
+ASTRA_FOVY = 45.5                      # 垂直 FOV（H58.4°×V45.5°，宽高比 4:3）
+ASTRA_DEPTH_MIN = 0.40                 # m；<0.4 m 为结构光盲区（输出无有效深度）
+ASTRA_DEPTH_MAX = 2.00                 # m；>2 m 无有效深度（远距由 TF-Luna 补盲）
+ASTRA_DROPOUT = 0.015                  # 结构光反光/黑色/边缘丢点比例
+ASTRA_CAM_PITCH = 0.10                 # rad；新支架固定下俯 5.73°
+ASTRA_MASS = 0.060                     # kg；估（到货称重后校正）
+
+
+def build_arena_xml(arena, fovy=ASTRA_FOVY, cam_pitch=ASTRA_CAM_PITCH):
     with open(XML_SRC, "r", encoding="utf-8") as f:
         xml = f.read()
     lg = arena["lighting"]
@@ -158,9 +168,26 @@ def build_arena_xml(arena, fovy=48.0, cam_pitch=0.10):
     if old_grid not in xml:
         raise RuntimeError("ground checker texture pattern not found")
     xml = xml.replace(old_grid, new_grid, 1)
-    # 相机：与 toycar_env 相同，装在 camera_lens 上
+    # 相机：Orbbec Astra Mini S 版支架（相机中心前移到 global x=110.0 mm，机身 84.9×20×19.6 mm，质量估 60 g）
+    old_body = '<body name="camera" pos="0.014 0 0.0347">'
+    new_body = '<body name="camera" pos="0.0365 0 0.0347">'   # pan_rot 局部：73.5+36.5=110.0 mm
+    if old_body not in xml:
+        raise RuntimeError("camera body pattern not found in toycar XML")
+    xml = xml.replace(old_body, new_body, 1)
+    old_cam_geom = '<geom name="camera_mass" type="box" size="0.006 0.015 0.015" mass="0.012"'
+    new_cam_geom = ('<geom name="camera_mass" type="box" size="0.010 0.04245 0.0099" '
+                    f'mass="{ASTRA_MASS:.3f}"')
+    if old_cam_geom not in xml:
+        raise RuntimeError("camera_mass geom pattern not found in toycar XML")
+    xml = xml.replace(old_cam_geom, new_cam_geom, 1)
+    br_pat = r'<geom name="camera_bracket_mass"[^>]*/>'
+    if len(re.findall(br_pat, xml)) != 1:
+        raise RuntimeError("camera_bracket_mass geom pattern not found in toycar XML")
+    new_br_geom = ('<geom name="camera_bracket_mass" type="box" size="0.033 0.0455 0.0289" '
+                   'pos="0.015 0 0.0436" mass="0.022" contype="0" conaffinity="0" material="petg"/>')
+    xml = re.sub(br_pat, lambda m: new_br_geom, xml, count=1)
     cam = (
-        f'<camera name="frontcam" pos="0.0120 0.0000 0.0000" '
+        f'<camera name="frontcam" pos="0.0100 0.0000 0.0000" '
         f'xyaxes="0.000000 -1.000000 0.000000 0.000000 0.000000 1.000000" '
         f'fovy="{float(fovy):.1f}"/>'
     )
@@ -221,11 +248,11 @@ def build_arena_xml(arena, fovy=48.0, cam_pitch=0.10):
 
 
 class SpaceEnv:
-    """lane-free 空间环境；默认渲染分辨率 160x96（低延迟 RGB-D / 训练用）。"""
+    """lane-free 空间环境；默认 160×120（4:3）、fovy 45.5°、0.4–2.0 m 有效深度，对齐实车 Astra Mini S。"""
     STEP_DT = 0.1
 
-    def __init__(self, seed=0, arena=None, render=True, width=160, height=96,
-                 fovy=48.0, cam_pitch=0.10):
+    def __init__(self, seed=0, arena=None, render=True, width=ASTRA_WIDTH, height=ASTRA_HEIGHT,
+                 fovy=ASTRA_FOVY, cam_pitch=ASTRA_CAM_PITCH):
         self.arena = arena if arena is not None else sample_arena(seed)
         self.seed = int(self.arena["seed"])
         self.width, self.height = int(width), int(height)
@@ -422,12 +449,18 @@ class SpaceEnv:
         return img
 
     def render_depth(self):
+        """模拟 Astra Mini S 结构光深度：仅 0.40–2.00 m 有效，约 1.5% 像素随机丢点（0），
+        其余保持米制 z-buffer 值；距离噪声由 WorldMemory.update 的 noise_sigma 注入。"""
         r = self._ensure_renderer()
         r.update_scene(self.d, camera="frontcam")
         r.enable_depth_rendering()
-        depth = r.render().copy()
+        raw = r.render().copy().astype(np.float32)
         r.disable_depth_rendering()
-        return depth.astype(np.float32)
+        valid = np.isfinite(raw) & (raw >= ASTRA_DEPTH_MIN) & (raw <= ASTRA_DEPTH_MAX)
+        tick = int(round(float(self.time) * 1000.0))
+        rng = np.random.default_rng((int(self.seed) * 7919 + tick * 104729 + 17) & 0xFFFFFFFF)
+        keep = valid & (rng.random(raw.shape) >= ASTRA_DROPOUT)
+        return np.where(keep, raw, 0.0).astype(np.float32)
 
     def camera_extrinsics(self):
         cid = mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_CAMERA, "frontcam")

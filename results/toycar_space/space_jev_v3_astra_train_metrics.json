@@ -1,0 +1,60 @@
+{
+  "config": "train_space_v3_astra.toml",
+  "init_from": "runs/space_jev_v2/checkpoints/step-000456",
+  "sensor_alignment": "Orbbec Astra Mini S: 160x120 4:3, fovy 45.5 (H58.4xV45.5), depth valid 0.40-2.00 m, 1.5% dropout, camera center x=110.0 mm, pitch 0.10 rad down, mass est 60 g",
+  "dataset": {
+    "train_records": 2747,
+    "balanced_records": 1793,
+    "val_records": 766,
+    "steps_per_epoch": 225,
+    "state_tokens_max": 777,
+    "state_token_limit": 1024
+  },
+  "epochs_planned": 2,
+  "optimizer_steps_run": 90,
+  "optimizer_steps_total": 450,
+  "stop_reason": "val 平台后提前停止（节省 2 小时）；保留 step-000045/090 检查点",
+  "wall_seconds": 1611.0,
+  "eval_protocol_160": "JevAny 训练期验证：val.jsonl 前 160 条（eval_records=160）",
+  "eval_history_160": [
+    {
+      "step": 0,
+      "acc": 0.9125,
+      "nll": 0.237
+    },
+    {
+      "step": 45,
+      "acc": 0.91875,
+      "nll": 0.4446
+    },
+    {
+      "step": 90,
+      "acc": 0.90625,
+      "nll": 0.3406
+    }
+  ],
+  "full_val_766": {
+    "v3_step045": {
+      "n": 766,
+      "exact_acc": 0.9399,
+      "adjacent_acc": 0.9987,
+      "latency_ms_median": 349.8,
+      "file": "space_jev_v3_astra_val_step045.json"
+    },
+    "v3_step090": {
+      "n": 766,
+      "exact_acc": 0.9347,
+      "adjacent_acc": 0.9987,
+      "latency_ms_median": 340.2,
+      "file": "space_jev_v3_astra_val_step090.json"
+    },
+    "v2_step456_zero_shot": {
+      "n": 766,
+      "exact_acc": 0.9439,
+      "adjacent_acc": 0.9987,
+      "latency_ms_median": 338.7,
+      "file": "space_jev_v2_val_astra.json"
+    }
+  },
+  "note": "v2 step456 未见过 Astra 对齐数据，但对齐后的状态文本/图像经处理器缩放后 zero-shot 仍达 exact 0.9439；v3 微调 45/90 步为 0.9399/0.9347，相邻准确率均 0.9987。闭环评测采用 v3 step-000045。"
+}

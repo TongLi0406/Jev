@@ -1,0 +1,7791 @@
+{
+  "checkpoint": "runs/space_jev_v3_astra/checkpoints/step-000045",
+  "data": "data/space_sft_v3_astra/val.jsonl",
+  "n": 766,
+  "exact_acc": 0.9399,
+  "adjacent_acc": 0.9987,
+  "labels": [
+    "hard_left",
+    "left",
+    "slight_left",
+    "straight",
+    "slight_right",
+    "right",
+    "hard_right"
+  ],
+  "confusion": [
+    [
+      48,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      49,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      102,
+      17,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      237,
+      4,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      17,
+      138,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      2,
+      85,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      61
+    ]
+  ],
+  "per_class": {
+    "hard_left": {
+      "n": 52,
+      "recall": 0.9231,
+      "adjacent_recall": 1.0
+    },
+    "left": {
+      "n": 49,
+      "recall": 1.0,
+      "adjacent_recall": 1.0
+    },
+    "slight_left": {
+      "n": 119,
+      "recall": 0.8571,
+      "adjacent_recall": 1.0
+    },
+    "straight": {
+      "n": 242,
+      "recall": 0.9793,
+      "adjacent_recall": 0.9959
+    },
+    "slight_right": {
+      "n": 156,
+      "recall": 0.8846,
+      "adjacent_recall": 1.0
+    },
+    "right": {
+      "n": 87,
+      "recall": 0.977,
+      "adjacent_recall": 1.0
+    },
+    "hard_right": {
+      "n": 61,
+      "recall": 1.0,
+      "adjacent_recall": 1.0
+    }
+  },
+  "latency_ms_median": 349.8,
+  "pred_counts": {
+    "hard_left": 48,
+    "left": 53,
+    "slight_left": 102,
+    "straight": 271,
+    "slight_right": 144,
+    "right": 87,
+    "hard_right": 61
+  },
+  "rows": [
+    {
+      "i": 0,
+      "seed": 200,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.96,
+      "file": "frames/val_s200_d0000.png"
+    },
+    {
+      "i": 1,
+      "seed": 200,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.96,
+      "file": "frames/val_s200_d0001.png"
+    },
+    {
+      "i": 2,
+      "seed": 200,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.96,
+      "file": "frames/val_s200_d0002.png"
+    },
+    {
+      "i": 3,
+      "seed": 200,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.94,
+      "file": "frames/val_s200_d0003.png"
+    },
+    {
+      "i": 4,
+      "seed": 200,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.93,
+      "file": "frames/val_s200_d0004.png"
+    },
+    {
+      "i": 5,
+      "seed": 200,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.91,
+      "file": "frames/val_s200_d0005.png"
+    },
+    {
+      "i": 6,
+      "seed": 200,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.78,
+      "file": "frames/val_s200_d0006.png"
+    },
+    {
+      "i": 7,
+      "seed": 200,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.93,
+      "file": "frames/val_s200_d0007.png"
+    },
+    {
+      "i": 8,
+      "seed": 200,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0008.png"
+    },
+    {
+      "i": 9,
+      "seed": 200,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s200_d0009.png"
+    },
+    {
+      "i": 10,
+      "seed": 200,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0010.png"
+    },
+    {
+      "i": 11,
+      "seed": 200,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0011.png"
+    },
+    {
+      "i": 12,
+      "seed": 200,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0012.png"
+    },
+    {
+      "i": 13,
+      "seed": 200,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0013.png"
+    },
+    {
+      "i": 14,
+      "seed": 200,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0014.png"
+    },
+    {
+      "i": 15,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0015.png"
+    },
+    {
+      "i": 16,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0016.png"
+    },
+    {
+      "i": 17,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0017.png"
+    },
+    {
+      "i": 18,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0018.png"
+    },
+    {
+      "i": 19,
+      "seed": 200,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0019.png"
+    },
+    {
+      "i": 20,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0020.png"
+    },
+    {
+      "i": 21,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0021.png"
+    },
+    {
+      "i": 22,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0022.png"
+    },
+    {
+      "i": 23,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0023.png"
+    },
+    {
+      "i": 24,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0024.png"
+    },
+    {
+      "i": 25,
+      "seed": 200,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0025.png"
+    },
+    {
+      "i": 26,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0026.png"
+    },
+    {
+      "i": 27,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0027.png"
+    },
+    {
+      "i": 28,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0028.png"
+    },
+    {
+      "i": 29,
+      "seed": 200,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0029.png"
+    },
+    {
+      "i": 30,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0030.png"
+    },
+    {
+      "i": 31,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0031.png"
+    },
+    {
+      "i": 32,
+      "seed": 200,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0032.png"
+    },
+    {
+      "i": 33,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0033.png"
+    },
+    {
+      "i": 34,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0034.png"
+    },
+    {
+      "i": 35,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0035.png"
+    },
+    {
+      "i": 36,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0036.png"
+    },
+    {
+      "i": 37,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0037.png"
+    },
+    {
+      "i": 38,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0038.png"
+    },
+    {
+      "i": 39,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0039.png"
+    },
+    {
+      "i": 40,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0040.png"
+    },
+    {
+      "i": 41,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0041.png"
+    },
+    {
+      "i": 42,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0042.png"
+    },
+    {
+      "i": 43,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0043.png"
+    },
+    {
+      "i": 44,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.96,
+      "file": "frames/val_s200_d0044.png"
+    },
+    {
+      "i": 45,
+      "seed": 200,
+      "truth": "right",
+      "pred": "slight_right",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s200_d0045.png"
+    },
+    {
+      "i": 46,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0046.png"
+    },
+    {
+      "i": 47,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0047.png"
+    },
+    {
+      "i": 48,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0048.png"
+    },
+    {
+      "i": 49,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0049.png"
+    },
+    {
+      "i": 50,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0050.png"
+    },
+    {
+      "i": 51,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0051.png"
+    },
+    {
+      "i": 52,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0052.png"
+    },
+    {
+      "i": 53,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0053.png"
+    },
+    {
+      "i": 54,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0054.png"
+    },
+    {
+      "i": 55,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0055.png"
+    },
+    {
+      "i": 56,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0056.png"
+    },
+    {
+      "i": 57,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0057.png"
+    },
+    {
+      "i": 58,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0058.png"
+    },
+    {
+      "i": 59,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0059.png"
+    },
+    {
+      "i": 60,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0060.png"
+    },
+    {
+      "i": 61,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0061.png"
+    },
+    {
+      "i": 62,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0062.png"
+    },
+    {
+      "i": 63,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0063.png"
+    },
+    {
+      "i": 64,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0064.png"
+    },
+    {
+      "i": 65,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0065.png"
+    },
+    {
+      "i": 66,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0066.png"
+    },
+    {
+      "i": 67,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0067.png"
+    },
+    {
+      "i": 68,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0068.png"
+    },
+    {
+      "i": 69,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0069.png"
+    },
+    {
+      "i": 70,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0070.png"
+    },
+    {
+      "i": 71,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0071.png"
+    },
+    {
+      "i": 72,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0072.png"
+    },
+    {
+      "i": 73,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0073.png"
+    },
+    {
+      "i": 74,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0074.png"
+    },
+    {
+      "i": 75,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0075.png"
+    },
+    {
+      "i": 76,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0076.png"
+    },
+    {
+      "i": 77,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0077.png"
+    },
+    {
+      "i": 78,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0078.png"
+    },
+    {
+      "i": 79,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0079.png"
+    },
+    {
+      "i": 80,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0080.png"
+    },
+    {
+      "i": 81,
+      "seed": 200,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0081.png"
+    },
+    {
+      "i": 82,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.87,
+      "file": "frames/val_s200_d0082.png"
+    },
+    {
+      "i": 83,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0083.png"
+    },
+    {
+      "i": 84,
+      "seed": 200,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0084.png"
+    },
+    {
+      "i": 85,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0085.png"
+    },
+    {
+      "i": 86,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0086.png"
+    },
+    {
+      "i": 87,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0087.png"
+    },
+    {
+      "i": 88,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0088.png"
+    },
+    {
+      "i": 89,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0089.png"
+    },
+    {
+      "i": 90,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0090.png"
+    },
+    {
+      "i": 91,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0091.png"
+    },
+    {
+      "i": 92,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0092.png"
+    },
+    {
+      "i": 93,
+      "seed": 200,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s200_d0093.png"
+    },
+    {
+      "i": 94,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0094.png"
+    },
+    {
+      "i": 95,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0095.png"
+    },
+    {
+      "i": 96,
+      "seed": 200,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s200_d0096.png"
+    },
+    {
+      "i": 97,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0000.png"
+    },
+    {
+      "i": 98,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0001.png"
+    },
+    {
+      "i": 99,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0002.png"
+    },
+    {
+      "i": 100,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0003.png"
+    },
+    {
+      "i": 101,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0004.png"
+    },
+    {
+      "i": 102,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0005.png"
+    },
+    {
+      "i": 103,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0006.png"
+    },
+    {
+      "i": 104,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0007.png"
+    },
+    {
+      "i": 105,
+      "seed": 201,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0008.png"
+    },
+    {
+      "i": 106,
+      "seed": 201,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0009.png"
+    },
+    {
+      "i": 107,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0010.png"
+    },
+    {
+      "i": 108,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0011.png"
+    },
+    {
+      "i": 109,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0012.png"
+    },
+    {
+      "i": 110,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0013.png"
+    },
+    {
+      "i": 111,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0014.png"
+    },
+    {
+      "i": 112,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0015.png"
+    },
+    {
+      "i": 113,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s201_d0016.png"
+    },
+    {
+      "i": 114,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0017.png"
+    },
+    {
+      "i": 115,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0018.png"
+    },
+    {
+      "i": 116,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0019.png"
+    },
+    {
+      "i": 117,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0020.png"
+    },
+    {
+      "i": 118,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0021.png"
+    },
+    {
+      "i": 119,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0022.png"
+    },
+    {
+      "i": 120,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0023.png"
+    },
+    {
+      "i": 121,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0024.png"
+    },
+    {
+      "i": 122,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0025.png"
+    },
+    {
+      "i": 123,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0026.png"
+    },
+    {
+      "i": 124,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0027.png"
+    },
+    {
+      "i": 125,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0028.png"
+    },
+    {
+      "i": 126,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0029.png"
+    },
+    {
+      "i": 127,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0030.png"
+    },
+    {
+      "i": 128,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0031.png"
+    },
+    {
+      "i": 129,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0032.png"
+    },
+    {
+      "i": 130,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0033.png"
+    },
+    {
+      "i": 131,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0034.png"
+    },
+    {
+      "i": 132,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0035.png"
+    },
+    {
+      "i": 133,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0036.png"
+    },
+    {
+      "i": 134,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0037.png"
+    },
+    {
+      "i": 135,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0038.png"
+    },
+    {
+      "i": 136,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0039.png"
+    },
+    {
+      "i": 137,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0040.png"
+    },
+    {
+      "i": 138,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0041.png"
+    },
+    {
+      "i": 139,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0042.png"
+    },
+    {
+      "i": 140,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0043.png"
+    },
+    {
+      "i": 141,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0044.png"
+    },
+    {
+      "i": 142,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0045.png"
+    },
+    {
+      "i": 143,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0046.png"
+    },
+    {
+      "i": 144,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0047.png"
+    },
+    {
+      "i": 145,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0048.png"
+    },
+    {
+      "i": 146,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s201_d0049.png"
+    },
+    {
+      "i": 147,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0050.png"
+    },
+    {
+      "i": 148,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s201_d0051.png"
+    },
+    {
+      "i": 149,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0052.png"
+    },
+    {
+      "i": 150,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0053.png"
+    },
+    {
+      "i": 151,
+      "seed": 201,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0054.png"
+    },
+    {
+      "i": 152,
+      "seed": 201,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0055.png"
+    },
+    {
+      "i": 153,
+      "seed": 201,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0056.png"
+    },
+    {
+      "i": 154,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0057.png"
+    },
+    {
+      "i": 155,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0058.png"
+    },
+    {
+      "i": 156,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0059.png"
+    },
+    {
+      "i": 157,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0060.png"
+    },
+    {
+      "i": 158,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0061.png"
+    },
+    {
+      "i": 159,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s201_d0062.png"
+    },
+    {
+      "i": 160,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0063.png"
+    },
+    {
+      "i": 161,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.9,
+      "file": "frames/val_s201_d0064.png"
+    },
+    {
+      "i": 162,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.93,
+      "file": "frames/val_s201_d0065.png"
+    },
+    {
+      "i": 163,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.95,
+      "file": "frames/val_s201_d0066.png"
+    },
+    {
+      "i": 164,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s201_d0067.png"
+    },
+    {
+      "i": 165,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s201_d0068.png"
+    },
+    {
+      "i": 166,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0069.png"
+    },
+    {
+      "i": 167,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s201_d0070.png"
+    },
+    {
+      "i": 168,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s201_d0071.png"
+    },
+    {
+      "i": 169,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0072.png"
+    },
+    {
+      "i": 170,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s201_d0073.png"
+    },
+    {
+      "i": 171,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s201_d0074.png"
+    },
+    {
+      "i": 172,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0075.png"
+    },
+    {
+      "i": 173,
+      "seed": 201,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s201_d0076.png"
+    },
+    {
+      "i": 174,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0077.png"
+    },
+    {
+      "i": 175,
+      "seed": 201,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0078.png"
+    },
+    {
+      "i": 176,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0079.png"
+    },
+    {
+      "i": 177,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0080.png"
+    },
+    {
+      "i": 178,
+      "seed": 201,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0081.png"
+    },
+    {
+      "i": 179,
+      "seed": 201,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0082.png"
+    },
+    {
+      "i": 180,
+      "seed": 201,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0083.png"
+    },
+    {
+      "i": 181,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0084.png"
+    },
+    {
+      "i": 182,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0085.png"
+    },
+    {
+      "i": 183,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0086.png"
+    },
+    {
+      "i": 184,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0087.png"
+    },
+    {
+      "i": 185,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0088.png"
+    },
+    {
+      "i": 186,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0089.png"
+    },
+    {
+      "i": 187,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0090.png"
+    },
+    {
+      "i": 188,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0091.png"
+    },
+    {
+      "i": 189,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0092.png"
+    },
+    {
+      "i": 190,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0093.png"
+    },
+    {
+      "i": 191,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0094.png"
+    },
+    {
+      "i": 192,
+      "seed": 201,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s201_d0095.png"
+    },
+    {
+      "i": 193,
+      "seed": 201,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0096.png"
+    },
+    {
+      "i": 194,
+      "seed": 201,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0097.png"
+    },
+    {
+      "i": 195,
+      "seed": 201,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0098.png"
+    },
+    {
+      "i": 196,
+      "seed": 201,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s201_d0099.png"
+    },
+    {
+      "i": 197,
+      "seed": 202,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s202_d0000.png"
+    },
+    {
+      "i": 198,
+      "seed": 202,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s202_d0001.png"
+    },
+    {
+      "i": 199,
+      "seed": 202,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s202_d0002.png"
+    },
+    {
+      "i": 200,
+      "seed": 202,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.94,
+      "file": "frames/val_s202_d0003.png"
+    },
+    {
+      "i": 201,
+      "seed": 202,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.95,
+      "file": "frames/val_s202_d0004.png"
+    },
+    {
+      "i": 202,
+      "seed": 202,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.94,
+      "file": "frames/val_s202_d0005.png"
+    },
+    {
+      "i": 203,
+      "seed": 202,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.92,
+      "file": "frames/val_s202_d0006.png"
+    },
+    {
+      "i": 204,
+      "seed": 202,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s202_d0007.png"
+    },
+    {
+      "i": 205,
+      "seed": 202,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0008.png"
+    },
+    {
+      "i": 206,
+      "seed": 202,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0009.png"
+    },
+    {
+      "i": 207,
+      "seed": 202,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0010.png"
+    },
+    {
+      "i": 208,
+      "seed": 202,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0011.png"
+    },
+    {
+      "i": 209,
+      "seed": 202,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0012.png"
+    },
+    {
+      "i": 210,
+      "seed": 202,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0013.png"
+    },
+    {
+      "i": 211,
+      "seed": 202,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0014.png"
+    },
+    {
+      "i": 212,
+      "seed": 202,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0015.png"
+    },
+    {
+      "i": 213,
+      "seed": 202,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0016.png"
+    },
+    {
+      "i": 214,
+      "seed": 202,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0017.png"
+    },
+    {
+      "i": 215,
+      "seed": 202,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0018.png"
+    },
+    {
+      "i": 216,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0019.png"
+    },
+    {
+      "i": 217,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0020.png"
+    },
+    {
+      "i": 218,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0021.png"
+    },
+    {
+      "i": 219,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0022.png"
+    },
+    {
+      "i": 220,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0023.png"
+    },
+    {
+      "i": 221,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0024.png"
+    },
+    {
+      "i": 222,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0025.png"
+    },
+    {
+      "i": 223,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0026.png"
+    },
+    {
+      "i": 224,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0027.png"
+    },
+    {
+      "i": 225,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0028.png"
+    },
+    {
+      "i": 226,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0029.png"
+    },
+    {
+      "i": 227,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0030.png"
+    },
+    {
+      "i": 228,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0031.png"
+    },
+    {
+      "i": 229,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0032.png"
+    },
+    {
+      "i": 230,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0033.png"
+    },
+    {
+      "i": 231,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0034.png"
+    },
+    {
+      "i": 232,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0035.png"
+    },
+    {
+      "i": 233,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0036.png"
+    },
+    {
+      "i": 234,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0037.png"
+    },
+    {
+      "i": 235,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0038.png"
+    },
+    {
+      "i": 236,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0039.png"
+    },
+    {
+      "i": 237,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0040.png"
+    },
+    {
+      "i": 238,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0041.png"
+    },
+    {
+      "i": 239,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0042.png"
+    },
+    {
+      "i": 240,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0043.png"
+    },
+    {
+      "i": 241,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0044.png"
+    },
+    {
+      "i": 242,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0045.png"
+    },
+    {
+      "i": 243,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0046.png"
+    },
+    {
+      "i": 244,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0047.png"
+    },
+    {
+      "i": 245,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0048.png"
+    },
+    {
+      "i": 246,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0049.png"
+    },
+    {
+      "i": 247,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0050.png"
+    },
+    {
+      "i": 248,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0051.png"
+    },
+    {
+      "i": 249,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0052.png"
+    },
+    {
+      "i": 250,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0053.png"
+    },
+    {
+      "i": 251,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0054.png"
+    },
+    {
+      "i": 252,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0055.png"
+    },
+    {
+      "i": 253,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0056.png"
+    },
+    {
+      "i": 254,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0057.png"
+    },
+    {
+      "i": 255,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0058.png"
+    },
+    {
+      "i": 256,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0059.png"
+    },
+    {
+      "i": 257,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0060.png"
+    },
+    {
+      "i": 258,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0061.png"
+    },
+    {
+      "i": 259,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0062.png"
+    },
+    {
+      "i": 260,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s202_d0063.png"
+    },
+    {
+      "i": 261,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0064.png"
+    },
+    {
+      "i": 262,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0065.png"
+    },
+    {
+      "i": 263,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0066.png"
+    },
+    {
+      "i": 264,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0067.png"
+    },
+    {
+      "i": 265,
+      "seed": 202,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0068.png"
+    },
+    {
+      "i": 266,
+      "seed": 202,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0069.png"
+    },
+    {
+      "i": 267,
+      "seed": 202,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0070.png"
+    },
+    {
+      "i": 268,
+      "seed": 202,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0071.png"
+    },
+    {
+      "i": 269,
+      "seed": 202,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0072.png"
+    },
+    {
+      "i": 270,
+      "seed": 202,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0073.png"
+    },
+    {
+      "i": 271,
+      "seed": 202,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0074.png"
+    },
+    {
+      "i": 272,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0075.png"
+    },
+    {
+      "i": 273,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0076.png"
+    },
+    {
+      "i": 274,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0077.png"
+    },
+    {
+      "i": 275,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0078.png"
+    },
+    {
+      "i": 276,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0079.png"
+    },
+    {
+      "i": 277,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0080.png"
+    },
+    {
+      "i": 278,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0081.png"
+    },
+    {
+      "i": 279,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0082.png"
+    },
+    {
+      "i": 280,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s202_d0083.png"
+    },
+    {
+      "i": 281,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0084.png"
+    },
+    {
+      "i": 282,
+      "seed": 202,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0085.png"
+    },
+    {
+      "i": 283,
+      "seed": 202,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s202_d0086.png"
+    },
+    {
+      "i": 284,
+      "seed": 203,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0000.png"
+    },
+    {
+      "i": 285,
+      "seed": 203,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0001.png"
+    },
+    {
+      "i": 286,
+      "seed": 203,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0002.png"
+    },
+    {
+      "i": 287,
+      "seed": 203,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0003.png"
+    },
+    {
+      "i": 288,
+      "seed": 203,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s203_d0004.png"
+    },
+    {
+      "i": 289,
+      "seed": 203,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0005.png"
+    },
+    {
+      "i": 290,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0006.png"
+    },
+    {
+      "i": 291,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0007.png"
+    },
+    {
+      "i": 292,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0008.png"
+    },
+    {
+      "i": 293,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0009.png"
+    },
+    {
+      "i": 294,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0010.png"
+    },
+    {
+      "i": 295,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0011.png"
+    },
+    {
+      "i": 296,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0012.png"
+    },
+    {
+      "i": 297,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0013.png"
+    },
+    {
+      "i": 298,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0014.png"
+    },
+    {
+      "i": 299,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0015.png"
+    },
+    {
+      "i": 300,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0016.png"
+    },
+    {
+      "i": 301,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0017.png"
+    },
+    {
+      "i": 302,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0018.png"
+    },
+    {
+      "i": 303,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0019.png"
+    },
+    {
+      "i": 304,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0020.png"
+    },
+    {
+      "i": 305,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0021.png"
+    },
+    {
+      "i": 306,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0022.png"
+    },
+    {
+      "i": 307,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0023.png"
+    },
+    {
+      "i": 308,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0024.png"
+    },
+    {
+      "i": 309,
+      "seed": 203,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0025.png"
+    },
+    {
+      "i": 310,
+      "seed": 203,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0026.png"
+    },
+    {
+      "i": 311,
+      "seed": 203,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s203_d0027.png"
+    },
+    {
+      "i": 312,
+      "seed": 203,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0028.png"
+    },
+    {
+      "i": 313,
+      "seed": 203,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0029.png"
+    },
+    {
+      "i": 314,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0030.png"
+    },
+    {
+      "i": 315,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0031.png"
+    },
+    {
+      "i": 316,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0032.png"
+    },
+    {
+      "i": 317,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0033.png"
+    },
+    {
+      "i": 318,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0034.png"
+    },
+    {
+      "i": 319,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0035.png"
+    },
+    {
+      "i": 320,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0036.png"
+    },
+    {
+      "i": 321,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0037.png"
+    },
+    {
+      "i": 322,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0038.png"
+    },
+    {
+      "i": 323,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0039.png"
+    },
+    {
+      "i": 324,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0040.png"
+    },
+    {
+      "i": 325,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0041.png"
+    },
+    {
+      "i": 326,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0042.png"
+    },
+    {
+      "i": 327,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0043.png"
+    },
+    {
+      "i": 328,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0044.png"
+    },
+    {
+      "i": 329,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0045.png"
+    },
+    {
+      "i": 330,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0046.png"
+    },
+    {
+      "i": 331,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0047.png"
+    },
+    {
+      "i": 332,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0048.png"
+    },
+    {
+      "i": 333,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0049.png"
+    },
+    {
+      "i": 334,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0050.png"
+    },
+    {
+      "i": 335,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0051.png"
+    },
+    {
+      "i": 336,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0052.png"
+    },
+    {
+      "i": 337,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0053.png"
+    },
+    {
+      "i": 338,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0054.png"
+    },
+    {
+      "i": 339,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0055.png"
+    },
+    {
+      "i": 340,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0056.png"
+    },
+    {
+      "i": 341,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0057.png"
+    },
+    {
+      "i": 342,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0058.png"
+    },
+    {
+      "i": 343,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0059.png"
+    },
+    {
+      "i": 344,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0060.png"
+    },
+    {
+      "i": 345,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s203_d0061.png"
+    },
+    {
+      "i": 346,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0062.png"
+    },
+    {
+      "i": 347,
+      "seed": 203,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0063.png"
+    },
+    {
+      "i": 348,
+      "seed": 203,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0064.png"
+    },
+    {
+      "i": 349,
+      "seed": 203,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0065.png"
+    },
+    {
+      "i": 350,
+      "seed": 203,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0066.png"
+    },
+    {
+      "i": 351,
+      "seed": 203,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0067.png"
+    },
+    {
+      "i": 352,
+      "seed": 203,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0068.png"
+    },
+    {
+      "i": 353,
+      "seed": 203,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0069.png"
+    },
+    {
+      "i": 354,
+      "seed": 203,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0070.png"
+    },
+    {
+      "i": 355,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0071.png"
+    },
+    {
+      "i": 356,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0072.png"
+    },
+    {
+      "i": 357,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0073.png"
+    },
+    {
+      "i": 358,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0074.png"
+    },
+    {
+      "i": 359,
+      "seed": 203,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0075.png"
+    },
+    {
+      "i": 360,
+      "seed": 203,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0076.png"
+    },
+    {
+      "i": 361,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0077.png"
+    },
+    {
+      "i": 362,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0078.png"
+    },
+    {
+      "i": 363,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0079.png"
+    },
+    {
+      "i": 364,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0080.png"
+    },
+    {
+      "i": 365,
+      "seed": 203,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s203_d0081.png"
+    },
+    {
+      "i": 366,
+      "seed": 203,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s203_d0082.png"
+    },
+    {
+      "i": 367,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s204_d0000.png"
+    },
+    {
+      "i": 368,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.96,
+      "file": "frames/val_s204_d0001.png"
+    },
+    {
+      "i": 369,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.94,
+      "file": "frames/val_s204_d0002.png"
+    },
+    {
+      "i": 370,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.95,
+      "file": "frames/val_s204_d0003.png"
+    },
+    {
+      "i": 371,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.92,
+      "file": "frames/val_s204_d0004.png"
+    },
+    {
+      "i": 372,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.58,
+      "file": "frames/val_s204_d0005.png"
+    },
+    {
+      "i": 373,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "left",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.47,
+      "file": "frames/val_s204_d0006.png"
+    },
+    {
+      "i": 374,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0007.png"
+    },
+    {
+      "i": 375,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.92,
+      "file": "frames/val_s204_d0008.png"
+    },
+    {
+      "i": 376,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.8,
+      "file": "frames/val_s204_d0009.png"
+    },
+    {
+      "i": 377,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.89,
+      "file": "frames/val_s204_d0010.png"
+    },
+    {
+      "i": 378,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.93,
+      "file": "frames/val_s204_d0011.png"
+    },
+    {
+      "i": 379,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.94,
+      "file": "frames/val_s204_d0012.png"
+    },
+    {
+      "i": 380,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.96,
+      "file": "frames/val_s204_d0013.png"
+    },
+    {
+      "i": 381,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s204_d0014.png"
+    },
+    {
+      "i": 382,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s204_d0015.png"
+    },
+    {
+      "i": 383,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s204_d0016.png"
+    },
+    {
+      "i": 384,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s204_d0017.png"
+    },
+    {
+      "i": 385,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s204_d0018.png"
+    },
+    {
+      "i": 386,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s204_d0019.png"
+    },
+    {
+      "i": 387,
+      "seed": 204,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.95,
+      "file": "frames/val_s204_d0020.png"
+    },
+    {
+      "i": 388,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s204_d0021.png"
+    },
+    {
+      "i": 389,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0022.png"
+    },
+    {
+      "i": 390,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0023.png"
+    },
+    {
+      "i": 391,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0024.png"
+    },
+    {
+      "i": 392,
+      "seed": 204,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0025.png"
+    },
+    {
+      "i": 393,
+      "seed": 204,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0026.png"
+    },
+    {
+      "i": 394,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0027.png"
+    },
+    {
+      "i": 395,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s204_d0028.png"
+    },
+    {
+      "i": 396,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s204_d0029.png"
+    },
+    {
+      "i": 397,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0030.png"
+    },
+    {
+      "i": 398,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0031.png"
+    },
+    {
+      "i": 399,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0032.png"
+    },
+    {
+      "i": 400,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0033.png"
+    },
+    {
+      "i": 401,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0034.png"
+    },
+    {
+      "i": 402,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0035.png"
+    },
+    {
+      "i": 403,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0036.png"
+    },
+    {
+      "i": 404,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.91,
+      "file": "frames/val_s204_d0037.png"
+    },
+    {
+      "i": 405,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.96,
+      "file": "frames/val_s204_d0038.png"
+    },
+    {
+      "i": 406,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.95,
+      "file": "frames/val_s204_d0039.png"
+    },
+    {
+      "i": 407,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.76,
+      "file": "frames/val_s204_d0040.png"
+    },
+    {
+      "i": 408,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "left",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.47,
+      "file": "frames/val_s204_d0041.png"
+    },
+    {
+      "i": 409,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.73,
+      "file": "frames/val_s204_d0042.png"
+    },
+    {
+      "i": 410,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.73,
+      "file": "frames/val_s204_d0043.png"
+    },
+    {
+      "i": 411,
+      "seed": 204,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.54,
+      "file": "frames/val_s204_d0044.png"
+    },
+    {
+      "i": 412,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0045.png"
+    },
+    {
+      "i": 413,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0046.png"
+    },
+    {
+      "i": 414,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0047.png"
+    },
+    {
+      "i": 415,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0048.png"
+    },
+    {
+      "i": 416,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0049.png"
+    },
+    {
+      "i": 417,
+      "seed": 204,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0050.png"
+    },
+    {
+      "i": 418,
+      "seed": 204,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0051.png"
+    },
+    {
+      "i": 419,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0052.png"
+    },
+    {
+      "i": 420,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0053.png"
+    },
+    {
+      "i": 421,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0054.png"
+    },
+    {
+      "i": 422,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0055.png"
+    },
+    {
+      "i": 423,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0056.png"
+    },
+    {
+      "i": 424,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0057.png"
+    },
+    {
+      "i": 425,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s204_d0058.png"
+    },
+    {
+      "i": 426,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s204_d0059.png"
+    },
+    {
+      "i": 427,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0060.png"
+    },
+    {
+      "i": 428,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s204_d0061.png"
+    },
+    {
+      "i": 429,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0062.png"
+    },
+    {
+      "i": 430,
+      "seed": 204,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s204_d0063.png"
+    },
+    {
+      "i": 431,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0064.png"
+    },
+    {
+      "i": 432,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0065.png"
+    },
+    {
+      "i": 433,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0066.png"
+    },
+    {
+      "i": 434,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0067.png"
+    },
+    {
+      "i": 435,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0068.png"
+    },
+    {
+      "i": 436,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0069.png"
+    },
+    {
+      "i": 437,
+      "seed": 204,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0070.png"
+    },
+    {
+      "i": 438,
+      "seed": 204,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0071.png"
+    },
+    {
+      "i": 439,
+      "seed": 204,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0072.png"
+    },
+    {
+      "i": 440,
+      "seed": 204,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0073.png"
+    },
+    {
+      "i": 441,
+      "seed": 204,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0074.png"
+    },
+    {
+      "i": 442,
+      "seed": 204,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s204_d0075.png"
+    },
+    {
+      "i": 443,
+      "seed": 204,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0076.png"
+    },
+    {
+      "i": 444,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0077.png"
+    },
+    {
+      "i": 445,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0078.png"
+    },
+    {
+      "i": 446,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0079.png"
+    },
+    {
+      "i": 447,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0080.png"
+    },
+    {
+      "i": 448,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0081.png"
+    },
+    {
+      "i": 449,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0082.png"
+    },
+    {
+      "i": 450,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0083.png"
+    },
+    {
+      "i": 451,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0084.png"
+    },
+    {
+      "i": 452,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0085.png"
+    },
+    {
+      "i": 453,
+      "seed": 204,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0086.png"
+    },
+    {
+      "i": 454,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0087.png"
+    },
+    {
+      "i": 455,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0088.png"
+    },
+    {
+      "i": 456,
+      "seed": 204,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s204_d0089.png"
+    },
+    {
+      "i": 457,
+      "seed": 205,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0000.png"
+    },
+    {
+      "i": 458,
+      "seed": 205,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0001.png"
+    },
+    {
+      "i": 459,
+      "seed": 205,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0002.png"
+    },
+    {
+      "i": 460,
+      "seed": 205,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.92,
+      "file": "frames/val_s205_d0003.png"
+    },
+    {
+      "i": 461,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0004.png"
+    },
+    {
+      "i": 462,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0005.png"
+    },
+    {
+      "i": 463,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0006.png"
+    },
+    {
+      "i": 464,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0007.png"
+    },
+    {
+      "i": 465,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0008.png"
+    },
+    {
+      "i": 466,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0009.png"
+    },
+    {
+      "i": 467,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0010.png"
+    },
+    {
+      "i": 468,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0011.png"
+    },
+    {
+      "i": 469,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0012.png"
+    },
+    {
+      "i": 470,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0013.png"
+    },
+    {
+      "i": 471,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0014.png"
+    },
+    {
+      "i": 472,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0015.png"
+    },
+    {
+      "i": 473,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0016.png"
+    },
+    {
+      "i": 474,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0017.png"
+    },
+    {
+      "i": 475,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0018.png"
+    },
+    {
+      "i": 476,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0019.png"
+    },
+    {
+      "i": 477,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0020.png"
+    },
+    {
+      "i": 478,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0021.png"
+    },
+    {
+      "i": 479,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0022.png"
+    },
+    {
+      "i": 480,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0023.png"
+    },
+    {
+      "i": 481,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0024.png"
+    },
+    {
+      "i": 482,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0025.png"
+    },
+    {
+      "i": 483,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0026.png"
+    },
+    {
+      "i": 484,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0027.png"
+    },
+    {
+      "i": 485,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0028.png"
+    },
+    {
+      "i": 486,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0029.png"
+    },
+    {
+      "i": 487,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0030.png"
+    },
+    {
+      "i": 488,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0031.png"
+    },
+    {
+      "i": 489,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0032.png"
+    },
+    {
+      "i": 490,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0033.png"
+    },
+    {
+      "i": 491,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0034.png"
+    },
+    {
+      "i": 492,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0035.png"
+    },
+    {
+      "i": 493,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0036.png"
+    },
+    {
+      "i": 494,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0037.png"
+    },
+    {
+      "i": 495,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0038.png"
+    },
+    {
+      "i": 496,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0039.png"
+    },
+    {
+      "i": 497,
+      "seed": 205,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.95,
+      "file": "frames/val_s205_d0040.png"
+    },
+    {
+      "i": 498,
+      "seed": 205,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.95,
+      "file": "frames/val_s205_d0041.png"
+    },
+    {
+      "i": 499,
+      "seed": 205,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s205_d0042.png"
+    },
+    {
+      "i": 500,
+      "seed": 205,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0043.png"
+    },
+    {
+      "i": 501,
+      "seed": 205,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0044.png"
+    },
+    {
+      "i": 502,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0045.png"
+    },
+    {
+      "i": 503,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0046.png"
+    },
+    {
+      "i": 504,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0047.png"
+    },
+    {
+      "i": 505,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0048.png"
+    },
+    {
+      "i": 506,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0049.png"
+    },
+    {
+      "i": 507,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0050.png"
+    },
+    {
+      "i": 508,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0051.png"
+    },
+    {
+      "i": 509,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0052.png"
+    },
+    {
+      "i": 510,
+      "seed": 205,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.94,
+      "file": "frames/val_s205_d0053.png"
+    },
+    {
+      "i": 511,
+      "seed": 205,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.92,
+      "file": "frames/val_s205_d0054.png"
+    },
+    {
+      "i": 512,
+      "seed": 205,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.96,
+      "file": "frames/val_s205_d0055.png"
+    },
+    {
+      "i": 513,
+      "seed": 205,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.87,
+      "file": "frames/val_s205_d0056.png"
+    },
+    {
+      "i": 514,
+      "seed": 205,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.85,
+      "file": "frames/val_s205_d0057.png"
+    },
+    {
+      "i": 515,
+      "seed": 205,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.51,
+      "file": "frames/val_s205_d0058.png"
+    },
+    {
+      "i": 516,
+      "seed": 205,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s205_d0059.png"
+    },
+    {
+      "i": 517,
+      "seed": 205,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s205_d0060.png"
+    },
+    {
+      "i": 518,
+      "seed": 205,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0061.png"
+    },
+    {
+      "i": 519,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0062.png"
+    },
+    {
+      "i": 520,
+      "seed": 205,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0063.png"
+    },
+    {
+      "i": 521,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0064.png"
+    },
+    {
+      "i": 522,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0065.png"
+    },
+    {
+      "i": 523,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0066.png"
+    },
+    {
+      "i": 524,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0067.png"
+    },
+    {
+      "i": 525,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0068.png"
+    },
+    {
+      "i": 526,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0069.png"
+    },
+    {
+      "i": 527,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0070.png"
+    },
+    {
+      "i": 528,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0071.png"
+    },
+    {
+      "i": 529,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0072.png"
+    },
+    {
+      "i": 530,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0073.png"
+    },
+    {
+      "i": 531,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0074.png"
+    },
+    {
+      "i": 532,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0075.png"
+    },
+    {
+      "i": 533,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0076.png"
+    },
+    {
+      "i": 534,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0077.png"
+    },
+    {
+      "i": 535,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0078.png"
+    },
+    {
+      "i": 536,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "slight_right",
+      "correct": false,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0079.png"
+    },
+    {
+      "i": 537,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "slight_right",
+      "correct": false,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0080.png"
+    },
+    {
+      "i": 538,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "slight_right",
+      "correct": false,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0081.png"
+    },
+    {
+      "i": 539,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0082.png"
+    },
+    {
+      "i": 540,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0083.png"
+    },
+    {
+      "i": 541,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0084.png"
+    },
+    {
+      "i": 542,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0085.png"
+    },
+    {
+      "i": 543,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0086.png"
+    },
+    {
+      "i": 544,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0087.png"
+    },
+    {
+      "i": 545,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0088.png"
+    },
+    {
+      "i": 546,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "slight_right",
+      "correct": false,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0089.png"
+    },
+    {
+      "i": 547,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0090.png"
+    },
+    {
+      "i": 548,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.9,
+      "file": "frames/val_s205_d0091.png"
+    },
+    {
+      "i": 549,
+      "seed": 205,
+      "truth": "slight_right",
+      "pred": "right",
+      "correct": false,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0092.png"
+    },
+    {
+      "i": 550,
+      "seed": 205,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0093.png"
+    },
+    {
+      "i": 551,
+      "seed": 205,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0094.png"
+    },
+    {
+      "i": 552,
+      "seed": 205,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0095.png"
+    },
+    {
+      "i": 553,
+      "seed": 205,
+      "truth": "straight",
+      "pred": "right",
+      "correct": false,
+      "adjacent": false,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0096.png"
+    },
+    {
+      "i": 554,
+      "seed": 205,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0097.png"
+    },
+    {
+      "i": 555,
+      "seed": 205,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0098.png"
+    },
+    {
+      "i": 556,
+      "seed": 205,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s205_d0099.png"
+    },
+    {
+      "i": 557,
+      "seed": 205,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0100.png"
+    },
+    {
+      "i": 558,
+      "seed": 205,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0101.png"
+    },
+    {
+      "i": 559,
+      "seed": 205,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s205_d0102.png"
+    },
+    {
+      "i": 560,
+      "seed": 206,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0000.png"
+    },
+    {
+      "i": 561,
+      "seed": 206,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s206_d0001.png"
+    },
+    {
+      "i": 562,
+      "seed": 206,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0002.png"
+    },
+    {
+      "i": 563,
+      "seed": 206,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0003.png"
+    },
+    {
+      "i": 564,
+      "seed": 206,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0004.png"
+    },
+    {
+      "i": 565,
+      "seed": 206,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0005.png"
+    },
+    {
+      "i": 566,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0006.png"
+    },
+    {
+      "i": 567,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0007.png"
+    },
+    {
+      "i": 568,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0008.png"
+    },
+    {
+      "i": 569,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0009.png"
+    },
+    {
+      "i": 570,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0010.png"
+    },
+    {
+      "i": 571,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0011.png"
+    },
+    {
+      "i": 572,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0012.png"
+    },
+    {
+      "i": 573,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0013.png"
+    },
+    {
+      "i": 574,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0014.png"
+    },
+    {
+      "i": 575,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0015.png"
+    },
+    {
+      "i": 576,
+      "seed": 206,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s206_d0016.png"
+    },
+    {
+      "i": 577,
+      "seed": 206,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s206_d0017.png"
+    },
+    {
+      "i": 578,
+      "seed": 206,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0018.png"
+    },
+    {
+      "i": 579,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0019.png"
+    },
+    {
+      "i": 580,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0020.png"
+    },
+    {
+      "i": 581,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0021.png"
+    },
+    {
+      "i": 582,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0022.png"
+    },
+    {
+      "i": 583,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0023.png"
+    },
+    {
+      "i": 584,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0024.png"
+    },
+    {
+      "i": 585,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0025.png"
+    },
+    {
+      "i": 586,
+      "seed": 206,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0026.png"
+    },
+    {
+      "i": 587,
+      "seed": 206,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0027.png"
+    },
+    {
+      "i": 588,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0028.png"
+    },
+    {
+      "i": 589,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0029.png"
+    },
+    {
+      "i": 590,
+      "seed": 206,
+      "truth": "right",
+      "pred": "slight_right",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0030.png"
+    },
+    {
+      "i": 591,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0031.png"
+    },
+    {
+      "i": 592,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0032.png"
+    },
+    {
+      "i": 593,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0033.png"
+    },
+    {
+      "i": 594,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0034.png"
+    },
+    {
+      "i": 595,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0035.png"
+    },
+    {
+      "i": 596,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0036.png"
+    },
+    {
+      "i": 597,
+      "seed": 206,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.9,
+      "file": "frames/val_s206_d0037.png"
+    },
+    {
+      "i": 598,
+      "seed": 206,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.95,
+      "file": "frames/val_s206_d0038.png"
+    },
+    {
+      "i": 599,
+      "seed": 206,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.87,
+      "file": "frames/val_s206_d0039.png"
+    },
+    {
+      "i": 600,
+      "seed": 206,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.91,
+      "file": "frames/val_s206_d0040.png"
+    },
+    {
+      "i": 601,
+      "seed": 206,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.9,
+      "file": "frames/val_s206_d0041.png"
+    },
+    {
+      "i": 602,
+      "seed": 206,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.78,
+      "file": "frames/val_s206_d0042.png"
+    },
+    {
+      "i": 603,
+      "seed": 206,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.75,
+      "file": "frames/val_s206_d0043.png"
+    },
+    {
+      "i": 604,
+      "seed": 206,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s206_d0044.png"
+    },
+    {
+      "i": 605,
+      "seed": 206,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0045.png"
+    },
+    {
+      "i": 606,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0046.png"
+    },
+    {
+      "i": 607,
+      "seed": 206,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0047.png"
+    },
+    {
+      "i": 608,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0048.png"
+    },
+    {
+      "i": 609,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0049.png"
+    },
+    {
+      "i": 610,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0050.png"
+    },
+    {
+      "i": 611,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0051.png"
+    },
+    {
+      "i": 612,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0052.png"
+    },
+    {
+      "i": 613,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0053.png"
+    },
+    {
+      "i": 614,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0054.png"
+    },
+    {
+      "i": 615,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0055.png"
+    },
+    {
+      "i": 616,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0056.png"
+    },
+    {
+      "i": 617,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0057.png"
+    },
+    {
+      "i": 618,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0058.png"
+    },
+    {
+      "i": 619,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0059.png"
+    },
+    {
+      "i": 620,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0060.png"
+    },
+    {
+      "i": 621,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0061.png"
+    },
+    {
+      "i": 622,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0062.png"
+    },
+    {
+      "i": 623,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0063.png"
+    },
+    {
+      "i": 624,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0064.png"
+    },
+    {
+      "i": 625,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0065.png"
+    },
+    {
+      "i": 626,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0066.png"
+    },
+    {
+      "i": 627,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0067.png"
+    },
+    {
+      "i": 628,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0068.png"
+    },
+    {
+      "i": 629,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0069.png"
+    },
+    {
+      "i": 630,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0070.png"
+    },
+    {
+      "i": 631,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0071.png"
+    },
+    {
+      "i": 632,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0072.png"
+    },
+    {
+      "i": 633,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0073.png"
+    },
+    {
+      "i": 634,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s206_d0074.png"
+    },
+    {
+      "i": 635,
+      "seed": 206,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0075.png"
+    },
+    {
+      "i": 636,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0076.png"
+    },
+    {
+      "i": 637,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0077.png"
+    },
+    {
+      "i": 638,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0078.png"
+    },
+    {
+      "i": 639,
+      "seed": 206,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0079.png"
+    },
+    {
+      "i": 640,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0080.png"
+    },
+    {
+      "i": 641,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0081.png"
+    },
+    {
+      "i": 642,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0082.png"
+    },
+    {
+      "i": 643,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0083.png"
+    },
+    {
+      "i": 644,
+      "seed": 206,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s206_d0084.png"
+    },
+    {
+      "i": 645,
+      "seed": 207,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.97,
+      "file": "frames/val_s207_d0000.png"
+    },
+    {
+      "i": 646,
+      "seed": 207,
+      "truth": "hard_left",
+      "pred": "left",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.73,
+      "file": "frames/val_s207_d0001.png"
+    },
+    {
+      "i": 647,
+      "seed": 207,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.96,
+      "file": "frames/val_s207_d0002.png"
+    },
+    {
+      "i": 648,
+      "seed": 207,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.94,
+      "file": "frames/val_s207_d0003.png"
+    },
+    {
+      "i": 649,
+      "seed": 207,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.44,
+      "file": "frames/val_s207_d0004.png"
+    },
+    {
+      "i": 650,
+      "seed": 207,
+      "truth": "hard_left",
+      "pred": "left",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.53,
+      "file": "frames/val_s207_d0005.png"
+    },
+    {
+      "i": 651,
+      "seed": 207,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.65,
+      "file": "frames/val_s207_d0006.png"
+    },
+    {
+      "i": 652,
+      "seed": 207,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0007.png"
+    },
+    {
+      "i": 653,
+      "seed": 207,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.5,
+      "file": "frames/val_s207_d0008.png"
+    },
+    {
+      "i": 654,
+      "seed": 207,
+      "truth": "hard_left",
+      "pred": "hard_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.84,
+      "file": "frames/val_s207_d0009.png"
+    },
+    {
+      "i": 655,
+      "seed": 207,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s207_d0010.png"
+    },
+    {
+      "i": 656,
+      "seed": 207,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s207_d0011.png"
+    },
+    {
+      "i": 657,
+      "seed": 207,
+      "truth": "left",
+      "pred": "left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0012.png"
+    },
+    {
+      "i": 658,
+      "seed": 207,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0013.png"
+    },
+    {
+      "i": 659,
+      "seed": 207,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0014.png"
+    },
+    {
+      "i": 660,
+      "seed": 207,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0015.png"
+    },
+    {
+      "i": 661,
+      "seed": 207,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0016.png"
+    },
+    {
+      "i": 662,
+      "seed": 207,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0017.png"
+    },
+    {
+      "i": 663,
+      "seed": 207,
+      "truth": "slight_left",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0018.png"
+    },
+    {
+      "i": 664,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0019.png"
+    },
+    {
+      "i": 665,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0020.png"
+    },
+    {
+      "i": 666,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0021.png"
+    },
+    {
+      "i": 667,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0022.png"
+    },
+    {
+      "i": 668,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0023.png"
+    },
+    {
+      "i": 669,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0024.png"
+    },
+    {
+      "i": 670,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0025.png"
+    },
+    {
+      "i": 671,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0026.png"
+    },
+    {
+      "i": 672,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0027.png"
+    },
+    {
+      "i": 673,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0028.png"
+    },
+    {
+      "i": 674,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0029.png"
+    },
+    {
+      "i": 675,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0030.png"
+    },
+    {
+      "i": 676,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0031.png"
+    },
+    {
+      "i": 677,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0032.png"
+    },
+    {
+      "i": 678,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0033.png"
+    },
+    {
+      "i": 679,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0034.png"
+    },
+    {
+      "i": 680,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0035.png"
+    },
+    {
+      "i": 681,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0036.png"
+    },
+    {
+      "i": 682,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0037.png"
+    },
+    {
+      "i": 683,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0038.png"
+    },
+    {
+      "i": 684,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0039.png"
+    },
+    {
+      "i": 685,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0040.png"
+    },
+    {
+      "i": 686,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0041.png"
+    },
+    {
+      "i": 687,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0042.png"
+    },
+    {
+      "i": 688,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0043.png"
+    },
+    {
+      "i": 689,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0044.png"
+    },
+    {
+      "i": 690,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0045.png"
+    },
+    {
+      "i": 691,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0046.png"
+    },
+    {
+      "i": 692,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0047.png"
+    },
+    {
+      "i": 693,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0048.png"
+    },
+    {
+      "i": 694,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0049.png"
+    },
+    {
+      "i": 695,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0050.png"
+    },
+    {
+      "i": 696,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0051.png"
+    },
+    {
+      "i": 697,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0052.png"
+    },
+    {
+      "i": 698,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0053.png"
+    },
+    {
+      "i": 699,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0054.png"
+    },
+    {
+      "i": 700,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0055.png"
+    },
+    {
+      "i": 701,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0056.png"
+    },
+    {
+      "i": 702,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0057.png"
+    },
+    {
+      "i": 703,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0058.png"
+    },
+    {
+      "i": 704,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0059.png"
+    },
+    {
+      "i": 705,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0060.png"
+    },
+    {
+      "i": 706,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0061.png"
+    },
+    {
+      "i": 707,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0062.png"
+    },
+    {
+      "i": 708,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0063.png"
+    },
+    {
+      "i": 709,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0064.png"
+    },
+    {
+      "i": 710,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0065.png"
+    },
+    {
+      "i": 711,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0066.png"
+    },
+    {
+      "i": 712,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0067.png"
+    },
+    {
+      "i": 713,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0068.png"
+    },
+    {
+      "i": 714,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0069.png"
+    },
+    {
+      "i": 715,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0070.png"
+    },
+    {
+      "i": 716,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0071.png"
+    },
+    {
+      "i": 717,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0072.png"
+    },
+    {
+      "i": 718,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0073.png"
+    },
+    {
+      "i": 719,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0074.png"
+    },
+    {
+      "i": 720,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0075.png"
+    },
+    {
+      "i": 721,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0076.png"
+    },
+    {
+      "i": 722,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0077.png"
+    },
+    {
+      "i": 723,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0078.png"
+    },
+    {
+      "i": 724,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0079.png"
+    },
+    {
+      "i": 725,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0080.png"
+    },
+    {
+      "i": 726,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0081.png"
+    },
+    {
+      "i": 727,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0082.png"
+    },
+    {
+      "i": 728,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0083.png"
+    },
+    {
+      "i": 729,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0084.png"
+    },
+    {
+      "i": 730,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0085.png"
+    },
+    {
+      "i": 731,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s207_d0086.png"
+    },
+    {
+      "i": 732,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0087.png"
+    },
+    {
+      "i": 733,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0088.png"
+    },
+    {
+      "i": 734,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0089.png"
+    },
+    {
+      "i": 735,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0090.png"
+    },
+    {
+      "i": 736,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0091.png"
+    },
+    {
+      "i": 737,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0092.png"
+    },
+    {
+      "i": 738,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0093.png"
+    },
+    {
+      "i": 739,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0094.png"
+    },
+    {
+      "i": 740,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0095.png"
+    },
+    {
+      "i": 741,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0096.png"
+    },
+    {
+      "i": 742,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0097.png"
+    },
+    {
+      "i": 743,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0098.png"
+    },
+    {
+      "i": 744,
+      "seed": 207,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0099.png"
+    },
+    {
+      "i": 745,
+      "seed": 207,
+      "truth": "slight_left",
+      "pred": "slight_left",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0100.png"
+    },
+    {
+      "i": 746,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0101.png"
+    },
+    {
+      "i": 747,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0102.png"
+    },
+    {
+      "i": 748,
+      "seed": 207,
+      "truth": "straight",
+      "pred": "straight",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0103.png"
+    },
+    {
+      "i": 749,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "straight",
+      "correct": false,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0104.png"
+    },
+    {
+      "i": 750,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0105.png"
+    },
+    {
+      "i": 751,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0106.png"
+    },
+    {
+      "i": 752,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0107.png"
+    },
+    {
+      "i": 753,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0108.png"
+    },
+    {
+      "i": 754,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s207_d0109.png"
+    },
+    {
+      "i": 755,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0110.png"
+    },
+    {
+      "i": 756,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s207_d0111.png"
+    },
+    {
+      "i": 757,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0112.png"
+    },
+    {
+      "i": 758,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 1.0,
+      "file": "frames/val_s207_d0113.png"
+    },
+    {
+      "i": 759,
+      "seed": 207,
+      "truth": "slight_right",
+      "pred": "slight_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s207_d0114.png"
+    },
+    {
+      "i": 760,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0115.png"
+    },
+    {
+      "i": 761,
+      "seed": 207,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.98,
+      "file": "frames/val_s207_d0116.png"
+    },
+    {
+      "i": 762,
+      "seed": 207,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0117.png"
+    },
+    {
+      "i": 763,
+      "seed": 207,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0118.png"
+    },
+    {
+      "i": 764,
+      "seed": 207,
+      "truth": "hard_right",
+      "pred": "hard_right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0119.png"
+    },
+    {
+      "i": 765,
+      "seed": 207,
+      "truth": "right",
+      "pred": "right",
+      "correct": true,
+      "adjacent": true,
+      "conf": 0.99,
+      "file": "frames/val_s207_d0120.png"
+    }
+  ],
+  "elapsed_s": 271.7
+}

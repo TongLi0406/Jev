@@ -1,0 +1,89 @@
+{
+  "model": "SpacePolicyMLP",
+  "data": "D:\\models\\jev-drive\\data/space_policy_v3_astra",
+  "n_train": 4703,
+  "n_val": 560,
+  "dim": 72,
+  "hidden": 96,
+  "epochs": 300,
+  "best_epoch": 280,
+  "train_acc": 0.9713,
+  "val_acc": 0.7857,
+  "val_adjacent_acc": 0.9982,
+  "class_weight": "sqrt",
+  "labels": [
+    "hard_left",
+    "left",
+    "slight_left",
+    "straight",
+    "slight_right",
+    "right",
+    "hard_right"
+  ],
+  "confusion": [
+    [
+      35,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      34,
+      5,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      76,
+      21,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      25,
+      126,
+      27,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      11,
+      91,
+      3,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      13,
+      40,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      10,
+      38
+    ]
+  ],
+  "trivial_feature_mlp_val_acc": 0.3627
+}

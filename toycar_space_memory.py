@@ -107,7 +107,8 @@ def depth_to_world(depth, cam_pos, cam_rot, width, height, fovy,
     cx, cy = width / 2.0, height / 2.0
     vv, uu = np.meshgrid(np.arange(height, dtype=np.float32),
                          np.arange(width, dtype=np.float32), indexing="ij")
-    ok = np.isfinite(depth) & (depth > 0.06) & (depth < 4.5)
+    # Orbbec Astra Mini S 有效深度 0.40–2.00 m；0/超界为盲区或远距无效点
+    ok = np.isfinite(depth) & (depth >= 0.40) & (depth <= 2.00)
     zz = np.where(ok, depth, 1.0)
     pc = np.stack([(uu - cx) / f * zz, -(vv - cy) / f * zz, -zz], axis=-1)
     pw = pc.reshape(-1, 3) @ np.asarray(cam_rot, dtype=np.float32).T \

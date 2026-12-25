@@ -5,7 +5,7 @@
         --frames-dir results/toycar_space/_frames_space_jev_v1_demo_seed00 ^
         --out results/toycar_space/space_jev_v1_demo_seed00.mp4 --fps 5
 
-左侧：前视相机 160×96 放大 + Jev 高层选择/专家标签/护栏事件/目标距离；
+左侧：前视相机 160×120（4:3，Astra Mini S 对齐）放大 + Jev 高层选择/专家标签/护栏事件/目标距离；
 右侧：真实场地俯视图 + Jev 闭环轨迹（绿点=与专家一致，橙点=不同）+ 车辆位姿；
 画面顶部为任务标题与当前决策计数。
 """
@@ -81,7 +81,7 @@ def main():
         raise SystemExit(f"找不到帧: {args.frames_dir}")
 
     W, H = 1180, 560
-    cam_w, cam_h = 640, 384
+    cam_w, cam_h = 512, 384   # 4:3，对应 Astra Mini S 对齐后的 160×120 前视帧
     cam_x, cam_y = 28, 70
     map_x, map_y, map_w, map_h = 700, 70, 450, 300
     bx0, bx1 = arena["bounds"][0]
@@ -104,7 +104,7 @@ def main():
         dr = ImageDraw.Draw(img)
         dr.text((28, 16), f"无车道空间导航 · 360°深度记忆 + {pol_name}（seed {seed}）",
                 font=f_title, fill=(240, 242, 245))
-        # 相机帧（160x96 -> 放大，最近邻保留原貌；可换成双线性）
+        # 相机帧（160x120 4:3 -> 放大，双线性）
         if i < len(files):
             cam = Image.open(files[i]).convert("RGB").resize((cam_w, cam_h), Image.BILINEAR)
             img.paste(cam, (cam_x, cam_y))
