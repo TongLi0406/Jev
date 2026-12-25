@@ -430,8 +430,11 @@ hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚
   MLP（1.7 万参数、<1 ms）仍是实车轻量实时部署首选，Jev v2 作为 VLM 高上限方案与云端/离线决策备份。
 - **诚实局限**：仍为 MuJoCo 静态平地 + 模拟深度，未做实车与动态障碍；Jev v2 仅在 28 个训练布局、1 个随机种子训练 2 轮；全量验证含专家失败场地时 exact 0.894、
   相邻 0.963 低于 MLP 的 0.998（差异主要在卡死恢复帧）；闭环只在 20 个随机场地测试；终点归位与低层安全校验仍是第二阶段规则控制，非端到端网络输出。
+- **演示产物**：`results/toycar_space/space_jev_v2_demo_seed12.mp4` 与 `.png` 海报、`space_jev_v2_demo.json`（带护栏，seed12：45.2 s / 120 决策 / 0 护栏修正 / 最小间隙 0.191 m）；
+  `space_jev_v2_noguard_demo_seed12.mp4` 与 `.png`、`space_jev_v2_noguard_demo.json`（`--no-guard` 纯策略，seed12：39.2 s / 100 决策 / 最小间隙 0.212 m）。
+  与 MLP 演示同场地 seed12，左侧为 160×96 真实前视帧，右侧为俯视地图轨迹（绿点=与专家一致，橙点=不同），可直接对比。
 - **产物**：`results/toycar_space/space_jev_v2_eval.json`（带护栏 20 场地完整 trace）、`space_jev_v2_noguard20.json`、`space_jev_v2_val_step456.json`
-  （全量 705 帧逐帧预测/混淆矩阵）、`space_jev_v2_train_metrics.json`（验证曲线与汇总）；代码 `train_space_v2.toml` 及更新后的
+  （全量 705 帧逐帧预测/混淆矩阵）、`space_jev_v2_train_metrics.json`（验证曲线与汇总）、上述演示视频/海报/单场地 JSON；代码 `train_space_v2.toml` 及更新后的
   `toycar_space_agent.py`、`toycar_space_collect.py`、`toycar_space_jev.py`；本地数据 `data/space_sft_v2_enriched`、本地检查点
   `runs/space_jev_v2/checkpoints/step-000456`（最终权重 `adapter_model.safetensors` 用 LFS 上传，`head.pt` 等随仓库保存；60–420 步检查点仅本地保留）。
 
@@ -504,6 +507,11 @@ C:\Python314\python.exe toycar_space_collect.py --collect --train-seeds 100-127 
 $env:USE_HUB_KERNELS='NO'; .venv\Scripts\jevany.exe train --config train_space_v2.toml
 .venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v2/checkpoints/step-000456 --seeds 0-19 --tag space_jev_v2_eval
 .venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v2/checkpoints/step-000456 --seeds 0-19 --no-guard --tag space_jev_v2_noguard20
+# Jev v2 单场地演示视频（seed12，与 MLP 演示同场地）
+.venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v2/checkpoints/step-000456 --seeds 12 --tag space_jev_v2_demo --frames
+.venv\Scripts\python.exe toycar_space_video.py --json results/toycar_space/space_jev_v2_demo.json --frames-dir results/toycar_space/_frames_space_jev_v2_demo_seed12 --out results/toycar_space/space_jev_v2_demo_seed12.mp4 --fps 6 --poster results/toycar_space/space_jev_v2_demo_seed12.png
+.venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v2/checkpoints/step-000456 --seeds 12 --no-guard --tag space_jev_v2_noguard_demo --frames
+.venv\Scripts\python.exe toycar_space_video.py --json results/toycar_space/space_jev_v2_noguard_demo.json --frames-dir results/toycar_space/_frames_space_jev_v2_noguard_demo_seed12 --out results/toycar_space/space_jev_v2_noguard_demo_seed12.mp4 --fps 6 --poster results/toycar_space/space_jev_v2_noguard_demo_seed12.png
 C:\Python314\python.exe toycar_space_collect.py --collect-features --feat-train-seeds 100-119 --feat-val-seeds 200-205 --feat-out data/space_policy_v1_v2
 .venv\Scripts\python.exe toycar_space_policy_train.py --data data/space_policy_v1_v2 --out results/toycar_space/space_policy_mlp_v2.npz --epochs 300 --hidden 96 --lr 0.002 --weight-decay 0.0005 --class-weight sqrt
 C:\Python314\python.exe toycar_space_policy_dagger.py --weights results/toycar_space/space_policy_mlp_v2.npz --seeds 100-127 --out data/space_policy_v1_v2/dagger_r1.jsonl --max-time 80
@@ -529,4 +537,4 @@ C:\Python314\python.exe toycar_space_collect.py --eval-expert --eval-seeds 0-19 
 - `v9`：无车道可通行空间第一阶段（`toycar_space_env.py`/`planner.py`/`data.py`/`train.py`/`eval.py`）：随机障碍自由空间 + 目标点局部规划；20 场地 oracle 20/20、模拟深度相机 19/20（1 次侧后方擦碰）、纯 RGB 小 CNN 1/10；导出 `space_summary` 空间扇区摘要，待接 Jev 高层/全局导航与实车深度传感器
 - `v10`：无车道可通行空间第二阶段（`toycar_space_memory.py` + env 云台物理/`scan_panorama` + eval 主动视觉）：出发前「环视一圈」12 视角 360° 深度写入 0.05 m 持久世界地图，全局 Dijkstra 导航势场 + 纯追踪 + 记忆安全校验，倒车先转后视并保持后视，右转前停稳先看左 60° 再看右 60° 再回正；20 场地 **oracle 20/20（38.7 s）、深度记忆 20/20（36.7 s，含 2.0 s 环视，0 碰撞/出界，最小间隙 0.17 m）**，修复 seed12 侧后方擦碰；18/20 场地共 28 次右转左右观察；产物 `results/toycar_space/space_eval_v2.json`、`space_memory_demo.png`
 - `v11`：无车道可通行空间第三阶段（`toycar_space_choices.py`/`agent.py`/`collect.py`/`server.py`/`jev.py`/`policy_train.py`/`policy_dagger.py`/`video.py` + `train_space_v1.toml`）：7 方向选项目标点与专家转向分箱对齐（专家护栏修正 151→19）；72 维空间特征（含候选方向净空/导航势能/目标进展/记忆连通方向）训练轻量决策 MLP（约 1.7 万参数，<1 ms）+ 28 场地 DAgger 2722 帧；20 未见场地 **MLP 20/20 安全（37.12 s，最小间隙 0.191 m，与专家一致率 77.6%，右转观察 25 次）**，分层专家 20/20（36.88 s）；演示 `space_policy_mlp_v2b_demo_seed12.mp4`；Jev LoRA 4B 实验训练至 120 步（验证 0.412/0.369）与闭环探针记录，作为后续更丰富摘要重训基线
-- `v12`：无车道可通行空间第三阶段（续）Jev 4B LoRA v2：状态文本新增「记忆路径引导 + 7 候选方向净空/导航势能/势能改善/目标缩短评估」（与 MLP 72 维特征共用 `spatial_summary`，逐值回归一致）；重采 `data/space_sft_v2_enriched` 2723/705 帧配平 1818，`train_space_v2.toml` 从 v1 step-120 暖启动训练 2 轮 456 步（77.8 min），验证 160 帧 exact 0.381→**0.950**，全量 705 帧 **0.894 / 相邻 0.963**（排除专家自身超时的 seed207 后 628 帧 0.922 / 0.997）；20 未见场地 **Jev v2 带护栏 20/20（36.73 s，与专家一致率 93.5%，护栏修正 21 决策/50 步）**，**no-guard 纯策略 20/20（33.17 s，一致率 95.0%，0 护栏修正，最小间隙 0.141 m）**，推理中位 368 ms；产物 `space_jev_v2_eval.json`、`space_jev_v2_noguard20.json`、`space_jev_v2_val_step456.json`、`space_jev_v2_train_metrics.json`，本地检查点 `runs/space_jev_v2/checkpoints/step-000456`
+- `v12`：无车道可通行空间第三阶段（续）Jev 4B LoRA v2：状态文本新增「记忆路径引导 + 7 候选方向净空/导航势能/势能改善/目标缩短评估」（与 MLP 72 维特征共用 `spatial_summary`，逐值回归一致）；重采 `data/space_sft_v2_enriched` 2723/705 帧配平 1818，`train_space_v2.toml` 从 v1 step-120 暖启动训练 2 轮 456 步（77.8 min），验证 160 帧 exact 0.381→**0.950**，全量 705 帧 **0.894 / 相邻 0.963**（排除专家自身超时的 seed207 后 628 帧 0.922 / 0.997）；20 未见场地 **Jev v2 带护栏 20/20（36.73 s，与专家一致率 93.5%，护栏修正 21 决策/50 步）**，**no-guard 纯策略 20/20（33.17 s，一致率 95.0%，0 护栏修正，最小间隙 0.141 m）**，推理中位 368 ms；产物 `space_jev_v2_eval.json`、`space_jev_v2_noguard20.json`、`space_jev_v2_val_step456.json`、`space_jev_v2_train_metrics.json`，演示 `space_jev_v2_demo_seed12.mp4`（带护栏）与 `space_jev_v2_noguard_demo_seed12.mp4`（纯策略），本地检查点 `runs/space_jev_v2/checkpoints/step-000456`
