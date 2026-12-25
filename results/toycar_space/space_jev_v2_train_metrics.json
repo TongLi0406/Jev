@@ -1,0 +1,117 @@
+{
+  "config": "train_space_v2.toml",
+  "init_from": "runs/space_jev_v1/checkpoints/step-000120",
+  "dataset": {
+    "train_records": 2723,
+    "balanced_records": 1818,
+    "val_records": 705,
+    "steps_per_epoch": 228,
+    "state_tokens_max": 775,
+    "state_token_limit": 1024
+  },
+  "epochs": 2,
+  "optimizer_steps": 456,
+  "wall_seconds": 4667.3,
+  "eval_protocol": "JevAny 训练期验证：val.jsonl 前 160 条（eval_records=160）",
+  "eval_history": [
+    {
+      "step": 0,
+      "acc": 0.3812,
+      "nll": 1.5987
+    },
+    {
+      "step": 60,
+      "acc": 0.6062,
+      "nll": 0.9632
+    },
+    {
+      "step": 120,
+      "acc": 0.85,
+      "nll": 0.6858
+    },
+    {
+      "step": 180,
+      "acc": 0.9313,
+      "nll": 0.1559
+    },
+    {
+      "step": 240,
+      "acc": 0.8938,
+      "nll": 0.269
+    },
+    {
+      "step": 300,
+      "acc": 0.9125,
+      "nll": 0.3064
+    },
+    {
+      "step": 360,
+      "acc": 0.9437,
+      "nll": 0.117
+    },
+    {
+      "step": 420,
+      "acc": 0.9313,
+      "nll": 0.1415
+    },
+    {
+      "step": 456,
+      "acc": 0.95,
+      "nll": 0.1347
+    }
+  ],
+  "best_eval_160": {
+    "step": 456,
+    "acc": 0.95,
+    "nll": 0.1347
+  },
+  "full_val_step456": {
+    "n": 705,
+    "exact_acc": 0.8936,
+    "adjacent_acc": 0.9631,
+    "latency_ms_median": 340.9,
+    "excl_seed207": {
+      "n": 628,
+      "exact_acc": 0.922,
+      "adjacent_acc": 0.9968
+    },
+    "file": "space_jev_v2_val_step456.json"
+  },
+  "per_class": {
+    "hard_left": {
+      "n": 27,
+      "recall": 1.0,
+      "adjacent_recall": 1.0
+    },
+    "left": {
+      "n": 57,
+      "recall": 0.5965,
+      "adjacent_recall": 0.6316
+    },
+    "slight_left": {
+      "n": 159,
+      "recall": 0.8302,
+      "adjacent_recall": 0.9937
+    },
+    "straight": {
+      "n": 243,
+      "recall": 0.9506,
+      "adjacent_recall": 0.9835
+    },
+    "slight_right": {
+      "n": 87,
+      "recall": 0.8621,
+      "adjacent_recall": 1.0
+    },
+    "right": {
+      "n": 71,
+      "recall": 0.9859,
+      "adjacent_recall": 1.0
+    },
+    "hard_right": {
+      "n": 61,
+      "recall": 1.0,
+      "adjacent_recall": 1.0
+    }
+  }
+}

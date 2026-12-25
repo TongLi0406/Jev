@@ -304,17 +304,14 @@ class SpaceSession:
         bearing = math.degrees(math.atan2(gl, gf))
         return float(dist), float(bearing), _sector_label(bearing)
 
-    def rich_features(self):
-        """可选方向评估特征：供轻量「空间决策模型」使用的主感知特征（不含专家转向/导航路径方向）。
+    def spatial_summary(self):
+        """记忆地图上的 7 个候选方向评估 + 记忆路径引导（状态文本与轻量决策特征共用同一份结果）。
 
-        - 基础：车速、目标距离、目标方位 sin/cos；
-        - 360° 记忆：8 扇区射线可通行/最近障碍 + 最近 3 个障碍(距离/方位)；
-        - 7 个候选选项：沿候选目标点采样路径的最小净空、目标净空、目标导航势能、
-          势能改善量、目标点相对当前的目标距离缩短量、路径平均势能。
+        候选选项沿车头到 0.8 m 目标点直线采样 4 点：路径最小净空、目标净空、目标导航势能、
+        势能改善量（当前势能 - 目标点势能）、目标距离缩短量、路径平均势能。
         """
         x, y, yaw = self.env.x, self.env.y, self.env.yaw
-        goal_dist, goal_bearing, _ = self.goal_relative()
-        feat = self.spatial_features()
+        goal_dist, _, _ = self.goal_relative()
         clr = world_clearance(self.mem.occ)
         nav = self.nav_field
         gx, gy = float(self.goal[0]), float(self.goal[1])
@@ -327,6 +324,49 @@ class SpaceSession:
         cur_nav = sample(nav, x, y)
         if not math.isfinite(cur_nav) or cur_nav > 29.0:
             cur_nav = 30.0
+        options = []
+        for key in OPTION_KEYS:
+            fwd_t, left_t = OPTION_TARGETS[key]
+            tx, ty = car_to_world(x, y, yaw, fwd_t, left_t)
+            clr_samples = []
+            nav_samples = []
+            for frac in (0.25, 0.5, 0.75, 1.0):
+                px = x + (tx - x) * frac
+                py = y + (ty - y) * frac
+                clr_samples.append(sample(clr, px, py))
+                nv = sample(nav, px, py)
+                nav_samples.append(nv if math.isfinite(nv) and nv <= 29.0 else 30.0)
+            nav_target = nav_samples[-1]
+            options.append({
+                "key": key,
+                "min_clr_path": min(clr_samples),
+                "clr_target": clr_samples[-1],
+                "nav_target": nav_target,
+                "nav_gain": max(-30.0, min(30.0, cur_nav - nav_target)),
+                "goal_prog": goal_dist - math.hypot(tx - gx, ty - gy),
+                "nav_mean": sum(nav_samples) / len(nav_samples),
+            })
+        # 记忆连通方向（全局导航势场路径的前视点方位与剩余路径长度；不是专家安全修正后的舵角）
+        pp = pure_pursuit(nav, x, y, yaw, lookahead=0.45, gain=2.0)
+        if pp.get("ok") and float(pp.get("target_fwd", 0.0)) >= -0.05:
+            pp_item = {"ok": True, "bearing": float(pp.get("bearing", 0.0)),
+                       "path_len": float(pp.get("path_len", 10.0))}
+        else:
+            pp_item = {"ok": False, "bearing": 0.0, "path_len": 10.0}
+        return {"cur_nav": cur_nav, "options": options, "pp": pp_item}
+
+    def rich_features(self, summary=None):
+        """可选方向评估特征：供轻量「空间决策模型」使用的主感知特征（不含专家转向/导航路径方向）。
+
+        - 基础：车速、目标距离、目标方位 sin/cos；
+        - 360° 记忆：8 扇区射线可通行/最近障碍 + 最近 3 个障碍(距离/方位)；
+        - 7 个候选选项：沿候选目标点采样路径的最小净空、目标净空、目标导航势能、
+          势能改善量、目标点相对当前的目标距离缩短量、路径平均势能。
+        """
+        x, y, yaw = self.env.x, self.env.y, self.env.yaw
+        goal_dist, goal_bearing, _ = self.goal_relative()
+        feat = self.spatial_features()
+        summary = summary if summary is not None else self.spatial_summary()
         vals = [float(self.env.v_fwd), float(goal_dist),
                 math.sin(math.radians(goal_bearing)),
                 math.cos(math.radians(goal_bearing))]
@@ -339,53 +379,55 @@ class SpaceSession:
                 vals.extend([float(n["dist"]), math.radians(float(n["bearing"])) / math.pi])
             else:
                 vals.extend([2.0, 0.0])
-        for key in OPTION_KEYS:
-            fwd_t, left_t = OPTION_TARGETS[key]
-            tx, ty = car_to_world(x, y, yaw, fwd_t, left_t)
-            clr_samples = []
-            nav_samples = []
-            for frac in (0.25, 0.5, 0.75, 1.0):
-                px = x + (tx - x) * frac
-                py = y + (ty - y) * frac
-                clr_samples.append(sample(clr, px, py))
-                nv = sample(nav, px, py)
-                nav_samples.append(nv if math.isfinite(nv) and nv <= 29.0 else 30.0)
-            min_clr_path = min(clr_samples)
-            clr_target = clr_samples[-1]
-            nav_target = nav_samples[-1]
-            nav_gain = max(-30.0, min(30.0, cur_nav - nav_target))
-            goal_prog = goal_dist - math.hypot(tx - gx, ty - gy)
-            nav_mean = sum(nav_samples) / len(nav_samples)
-            vals.extend([min_clr_path, clr_target, nav_target, nav_gain,
-                         goal_prog, nav_mean])
-        # 记忆连通方向（全局导航势场路径的前视点方位与剩余路径长度；不是专家安全修正后的舵角）
-        pp = pure_pursuit(nav, x, y, yaw, lookahead=0.45, gain=2.0)
-        if pp.get("ok") and float(pp.get("target_fwd", 0.0)) >= -0.05:
-            bear = float(pp.get("bearing", 0.0))
+        for opt in summary["options"]:
+            vals.extend([opt["min_clr_path"], opt["clr_target"], opt["nav_target"],
+                         opt["nav_gain"], opt["goal_prog"], opt["nav_mean"]])
+        pp = summary["pp"]
+        if pp["ok"]:
+            bear = pp["bearing"]
             vals.extend([1.0, math.sin(bear), math.cos(bear),
-                         min(float(pp.get("path_len", 10.0)), 10.0) / 10.0])
+                         min(pp["path_len"], 10.0) / 10.0])
         else:
             vals.extend([0.0, 0.0, 1.0, 1.0])
         return vals
 
     @staticmethod
-    def format_state_text(goal_dist, goal_bearing, goal_label, speed, feat):
+    def format_state_text(goal_dist, goal_bearing, goal_label, speed, feat, plan=None):
         speed = 0.0 if abs(float(speed)) < 0.005 else float(speed)
         lines = [
             "任务：没有车道线，在障碍物之间的自由空间行驶到绿色目标点。",
             f"车速 {speed:.2f} m/s；目标距离 {goal_dist:.2f} m，位于{goal_label}"
             f"（相对车头方位 {goal_bearing:+.0f}°，左正右负）。",
-            "360°深度记忆扇区（以车头为 0°，左正右负；射线可通行=沿该方向到最近障碍/边界距离；"
-            "扇区最近障碍=±22.5°内）：",
+            "360°深度记忆（以车头为 0°，左正右负；射线=沿该方向到最近障碍/边界距离，最近障碍=±22.5°内）：",
         ]
         for sec in feat["sectors"]:
             obs = "2.0 m 内无" if sec["obs_m"] is None else f"{sec['obs_m']:.2f} m"
-            lines.append(f"{sec['label']} {sec['angle']:+d}°：射线可通行 {sec['ray_m']:.2f} m，"
-                         f"扇区最近障碍 {obs}")
+            lines.append(f"{sec['label']} {sec['angle']:+d}°：射线 {sec['ray_m']:.2f} m，"
+                         f"最近障碍 {obs}")
         if feat["nearest"]:
             items = [f"{n['label']} {n['bearing']:+.0f}° {n['dist']:.2f} m"
                      for n in feat["nearest"]]
             lines.append("当前较近障碍：" + "；".join(items))
+        if plan is not None:
+            pp = plan["pp"]
+            if pp["ok"]:
+                bear_deg = _wrap_deg(math.degrees(pp["bearing"]))
+                lines.append(
+                    f"记忆路径引导（360°记忆地图上到目标的全局最短路径）：前视方向"
+                    f"{_sector_label(bear_deg)}（相对车头 {bear_deg:+.0f}°），"
+                    f"剩余路径 {min(pp['path_len'], 10.0):.2f} m。")
+            else:
+                lines.append("记忆路径引导：当前记忆地图上没有可直接前进通向目标的路径"
+                             "（可能需要倒车或继续探索）。")
+            lines.append(
+                "候选方向评估（hard_left 左转到 hard_right 右转；净空/势能单位 m，净空≥0.50 安全；"
+                "势能=记忆地图到目标最短路径，越低越好；改善=当前势能−势能；"
+                f"目标缩短=目标点更接近目标的距离，正值更好；当前势能 {plan['cur_nav']:.2f} m）：")
+            for opt in plan["options"]:
+                lines.append(
+                    f"{opt['key']}：最小净空 {opt['min_clr_path']:.2f}，"
+                    f"目标净空 {opt['clr_target']:.2f}，势能 {opt['nav_target']:.2f}，"
+                    f"改善 {opt['nav_gain']:+.2f}，目标缩短 {opt['goal_prog']:+.2f}。")
         return "\n".join(lines)
 
     # ---------------- expert label (continuous memory+navigation teacher) ----------------
@@ -416,8 +458,9 @@ class SpaceSession:
         self._ensure_memory()
         goal_dist, goal_bearing, goal_label = self.goal_relative()
         feat = self.spatial_features()
+        plan = self.spatial_summary()
         text = self.format_state_text(goal_dist, goal_bearing, goal_label,
-                                      self.env.v_fwd, feat)
+                                      self.env.v_fwd, feat, plan=plan)
         choice, meta = self._expert_choice()
         x, y, yaw = self.env.x, self.env.y, self.env.yaw
         ds = {
@@ -429,7 +472,7 @@ class SpaceSession:
             "goal_label": goal_label,
             "state_text": text,
             "features": feat,
-            "rich_x": self.rich_features(),
+            "rich_x": self.rich_features(plan),
             "expert_choice": choice,
             "expert_meta": meta,
             "n_looks": int(self.n_looks),

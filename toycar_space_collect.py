@@ -3,7 +3,8 @@
     C:\\Python314\\python.exe toycar_space_collect.py --collect --train-seeds 100-121 --val-seeds 200-205
     C:\\Python314\\python.exe toycar_space_collect.py --eval-expert --eval-seeds 0-19
 
-数据格式与玩具车 JevAny SFT 完全一致：state（任务+车速+目标方位+8 扇区 360° 深度记忆+近障碍）、
+数据格式与玩具车 JevAny SFT 完全一致：state（任务+车速+目标方位+8 扇区 360° 深度记忆+近障碍+
+记忆路径引导+7 个候选方向在记忆地图上的净空/导航势能/目标缩短评估）、
 media（前视 RGB 图像 frames/xxx.png）、questions.action.criteria（7 个方向选项）、label。
 专家标签来自第二阶段连续记忆导航规划器（follow_nav / plan_memory）的转向分箱。
 """

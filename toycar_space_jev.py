@@ -4,7 +4,8 @@
     .venv\\Scripts\\python.exe toycar_space_jev.py --policy expert --seeds 0-19 --tag space_jev_expert_srv
     .venv\\Scripts\\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v1 --seeds 100-107 --dagger-out data/space_dagger_v1
 
-Jev 输入：前视 RGB 图（160×96）+ 车辆状态/目标方位/8 扇区 360° 深度记忆文本；
+Jev 输入：前视 RGB 图（160×96）+ 车辆状态/目标方位/8 扇区 360° 深度记忆文本 +
+记忆路径引导 + 7 个候选方向在记忆地图上的净空/导航势能/目标缩短评估；
 输出：7 个方向选项之一（hard_left/left/slight_left/straight/slight_right/right/hard_right）。
 低层（系统 Python MuJoCo 服务器）执行固定世界目标点纯追踪 + 记忆安全校验 + 终点归位。
 """
