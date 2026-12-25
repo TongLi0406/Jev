@@ -1,0 +1,31 @@
+# 无车道空间第三阶段（v1）：360° 深度记忆文本摘要 + 前视图像 -> Jev 高层 7 方向选项 LoRA
+# 暖启动自玩具车 Jev 驾驶 LoRA（drive_toy_v3），在 28 个独立训练场地（seeds 100-127）的
+# 专家数据上微调；验证集为独立 8 个场地（seeds 200-207）；评测集 seeds 0-19 完全不参与训练。
+base = "Qwen/Qwen3.5-4B"
+base_load_path = "d:/models/jev-drive/models/Qwen3.5-4B"
+init_from = "d:/models/jev-drive/runs/drive_toy_v3"
+data = "data/space_sft_v1/train_bal.jsonl"
+eval_data = "data/space_sft_v1/val.jsonl"
+out = "runs/space_jev_v1"
+multimodal = true
+device = "cuda"
+weights_dtype = "bf16"
+dtype = "bf16"
+lora = 8
+lora_targets = "all"
+lora_dropout = 0.0
+head_dim = 256
+head_residual_dim = 256
+epochs = 1
+lr = 0.00006
+batch = 1
+accum = 8
+checkpointing = 1
+seed = 42
+p_none = 0.0
+p_none_distract = 0.0
+p_distract = 0.0
+eval_before_start = true
+eval_every_steps = 60
+eval_records = 160
+checkpoint_every_steps = 60
