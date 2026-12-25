@@ -71,6 +71,15 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
     MLP v3b 验证 0.786/0.998、闭环带护栏 19/20（40.1 s，同样仅 seed19 超时）、no-guard **20/20（33.48 s，一致率 77.2%）**；Jev v3（暖启动 v2 step456 微调 45 步）
     全量验证 **0.940/0.999**（v2 zero-shot 0.944/0.999）、闭环 no-guard **20/20（34.02 s，一致率 92.2%，0 护栏修正）**、带护栏 **19/20（39.9 s，一致率 93.0%）**，
     唯一失败同为 seed19（与专家/MLP 一致，护栏反打/倒车陷入循环）；演示 `space_jev_v3_astra_demo_seed12.mp4`。
+- **无车道可通行空间第四阶段：微缩安亭城市长路线（本次新增，见下节）**：
+  - `toycar_space_city.py`：安亭真实路线前 2700 m（1:160 → 16.81 m 模型路线）+ 道路两侧真实 OSM 建筑（106 栋）微缩成 14.08×11.71 m 封闭街道，
+    补建临街立面/转角塔楼/封口/补缝塔楼 78 栋（合计 184 栋）+ 临街随机小障碍 13 个；空间记忆地图按 `map_bounds` 动态扩到 288×241（0.05 m），
+    建筑写入静态地图先验、小障碍不写入需 360° 深度实时观测；低层新增 city 专用急弯路径 0.45 m 前视回退（短场地行为不变）。
+  - 主路线（anting_2700, seed 9001，无重训）：**专家带护栏 1/1（134.4 s / 392 决策）；MLP v3b 带护栏 1/1（146.2 s）/ no-guard 1/1（100.5 s）；
+    Jev v3 step45 带护栏 1/1（132.0 s，一致率 90.0%，护栏 79 决策/209 步，最小净空 0.171 m）/ no-guard 1/1（99.9 s，一致率 90.4%，0 护栏修正，最小净空 0.121 m）**；
+    专家关闭地图先验 120 s 超时（0/1，倒车 100 步）。
+  - 留出障碍布局 B（seed 9002）：专家/Jev 带护栏均卡在紧凑异侧双障碍的护栏窄口（0/1）；**no-guard MLP 107.7 s、Jev 101.8 s 均 1/1 到达**，
+    说明高层选向可泛化、护栏对窄口仍偏保守。演示 `space_city_anting_2700_jev_guard.mp4` / `.png` 与 `..._jev_noguard.mp4` / `.png`。
 
 ## 目录
 
@@ -93,22 +102,23 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
 | `toycar_video.py` | 把保存的帧编码为 mp4（`.venv`，cv2） |
 | `toycar_space_env.py` | 无车道随机空间场地（系统 Python/MuJoCo）：随机障碍体积/地面纹理块/终点/边界，**160×120 4:3 RGB-D（对齐实车 Astra Mini S：fovy 45.5°、有效深度 0.40–2.00 m、1.5% 丢点、相机中心 (110,0,174.2)、质量估 60 g）**，可达性 BFS；MG90S 云台物理转动、出发前 360° 全景深度扫描 `scan_panorama` |
 | `toycar_space_planner.py` | 无车道空间 BEV 栅格（28×20，0.07 m）、真值/深度投影、候选弧局部规划、`space_summary` 空间扇区摘要（第一阶段） |
-| `toycar_space_memory.py` | 第二阶段：360° 深度世界占据/自由地图（0.05 m 栅格）、全局 Dijkstra 导航势场、纯追踪 + 记忆安全校验、带倒车候选弧的记忆规划 |
+| `toycar_space_memory.py` | 第二阶段：360° 深度世界占据/自由地图（0.05 m 栅格，`set_map_bounds` 支持长路线动态扩图）、全局 Dijkstra 导航势场、纯追踪 + 记忆安全校验、带倒车候选弧的记忆规划 |
 | `toycar_space_data.py` | 自动生成 RGB -> BEV 占据监督数据（默认 `data/space_v1`，本地） |
 | `toycar_space_train.py` | `.venv`/PyTorch 训练小型 RGB->BEV CNN 并导出纯 NumPy 权重 `results/toycar_space/space_cnn.npz` |
 | `toycar_space_eval.py` | 无车道闭环评测：oracle / depth（360° 记忆+主动视觉）/ depth_nomem（第一阶段基线）/ rgb |
 | `toycar_space_choices.py` | 第三阶段 7 个高层方向选项、车体前方目标点与专家转向分箱阈值（系统 Python/.venv 共用） |
-| `toycar_space_agent.py` | 第三阶段高/低层会话：环视记忆、选项纯追踪、记忆短弧护栏、右转左右看、倒车后视、终点归位、72 维空间特征 + 增强状态文本（记忆路径引导/7 候选方向评估） |
+| `toycar_space_agent.py` | 第三阶段高/低层会话：环视记忆、选项纯追踪（city 长路线急弯沿记忆路径 0.45 m 前视回退）、静态地图先验、记忆短弧护栏、右转左右看、倒车后视、终点归位、72 维空间特征 + 增强状态文本（记忆路径引导/7 候选方向评估） |
+| `toycar_space_city.py` | 第四阶段长路线微型城市场地生成：安亭真实路线/真实建筑微缩 + 临街立面/转角塔楼/封口/补缝塔楼 + 临街小障碍 + 泄漏检查/可达性 BFS + 俯视预览（系统 Python） |
 | `toycar_space_collect.py` | 第三阶段专家数据采集：JevAny SFT 帧/文本、轻量决策模型特征、分层专家 20 场地评测 |
 | `toycar_space_server.py` / `toycar_space_jev.py` | 系统 Python MuJoCo JSON-lines 服务端 / `.venv` 客户端（`jev|expert|mlp`、trace、DAgger 采集） |
 | `toycar_space_policy_train.py` / `toycar_space_policy_dagger.py` | 轻量空间决策 MLP 训练导出 / 闭环 DAgger 重标注采集 |
-| `toycar_space_video.py` | 第三阶段演示视频：前视帧 + 真实场地俯视轨迹 + 决策/护栏叠加（`.venv` cv2/PIL） |
+| `toycar_space_video.py` | 第三/四阶段演示视频：前视帧 + 真实场地俯视轨迹 + 决策/护栏叠加（城市场地额外绘制建筑/小障碍/真实路线/比例尺信息，`.venv` cv2/PIL） |
 | `collect_labeled.py` / `make_balanced.py` / `collect_dagger.py` | MetaDrive 数据采集/配平/DAgger |
 | `eval_checkpoint.py` / `trace_seed.py` | 离线验证集评测 / 单种子诊断 |
 | `train_drive_v*.toml` / `train_toy_v*.toml` / `train_space_v1.toml` / `train_space_v2.toml` / `train_space_v3_astra.toml` | JevAny 训练配置（MetaDrive、toycar、无车道空间高层 Jev 实验 v1/v2/v3-Astra） |
 | `results/loop/` | MetaDrive 闭环结果（`*.summary.json` / `*.jsonl`） |
 | `results/toycar/` | 玩具车闭环结果（summary/jsonl/帧/mp4） |
-| `results/toycar_space/` | 无车道空间结果（阶段一/二/三 json、记忆地图、MLP 权重、Jev v2 验证/闭环与演示 mp4/海报） |
+| `results/toycar_space/` | 无车道空间结果（阶段一/二/三/四 json、记忆地图、MLP 权重、Jev 验证/闭环与演示 mp4/海报、微缩安亭城市长路线结果与视频） |
 | `data/`、`runs/`、`models/` | 本地生成数据、训练产物、基座模型（`data/` 未上传） |
 
 ## 实物小车物理尺度 MuJoCo 闭环（toycar）
@@ -473,6 +483,69 @@ hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚
 - **产物**：`results/toycar_space/` 新增 `space_hier_expert_eval_astra.json`、`space_policy_mlp_v3.npz`、`space_policy_mlp_v3_metrics.json`、`space_policy_mlp_v3b.npz`、`space_policy_mlp_v3b_metrics.json`、`space_policy_mlp_v3b_eval.json`、`space_policy_mlp_v3b_noguard20.json`、`space_jev_v3_astra_val_step045.json`、`space_jev_v3_astra_val_step090.json`、`space_jev_v2_val_astra.json`、`space_jev_v3_astra_train_metrics.json`、`space_jev_v3_astra_eval.json`、`space_jev_v3_astra_noguard20.json`、`space_jev_v3_astra_demo.json` 及 mp4/png；代码 `train_space_v3_astra.toml`、`toycar_space_env.py`、`toycar_space_memory.py`、`toycar_space_collect.py`、`toycar_space_jev.py`、`toycar_space_video.py`、`../toycar/freecad/build_parts.py`、`stl/camera_bracket.stl`、`gcode/camera_bracket.gcode`、`print_notes.md`、`autonomy/design.md`、`kicad/BOM.csv`、`kicad/design_notes.md`。
 - **诚实局限**：① 仿真深度仍是理想 z-buffer + 高斯 4 mm + 1.5% 随机丢点，未模拟结构光真实失效（强阳光/镜面/透明/黑色吸光、边缘飞点、距离相关噪声），也未模拟 TF-Luna 单点，故盲区/远距下专家与带护栏策略均 19/20；② 新相机/支架质量与质心为估算值，需到货称重；③ 3D 打印 G-code 已生成但未实际打印装车，Astra Mini S 未到货，Pi 5 ARM64 SDK/OpenNI2、USB2 640×480@30 取流与深度/彩色/云台外参标定均待实车验证；④ Jev v3 只微调 90/450 步（验证平台早停），闭环为单次 20 场地结果；⑤ 旧车道阶段仿真与模型仍为 640×360 理想相机，未迁移。
 
+### 无车道可通行空间第四阶段：微缩安亭城市长路线（真实路线 + 真实建筑 + 街道障碍）
+
+- **动机**：短场地（5.8×3.4 m）验证了 7 方向选项 + 360° 深度记忆 + 安全护栏；真实导航则是长距离、多转弯、街道被建筑夹住。把安亭真实路线与沿街建筑微缩成“微型城市”，
+  在建筑与障碍之间的自由空间里从起点开到终点（不强制沿路中心线），检验 Jev/MLP 零样本的长路线行驶能力。
+- **微缩方法（`toycar_space_city.py`）**：
+  - **路线**：`data/osm/anting_route_loop.json`（18.7 km 环线、47 个转向）取前 **2700 m**（关键转向在 285.9 / 851.8 / 1051.6 / 1178.9 / 1353.9 / 1989 / 2006 m），
+    equirectangular 投影 + 旋转 90° 横排 + **1:160** 缩放 → 模型路线 **16.81 m**。
+  - **真实建筑**：`anting_buildings.json`（152 栋）+ `anting_buildings_sw.json`（302 栋，bbox 31.272–31.2935 / 121.146–121.165）合并去重；
+    路线 ±1.8 m 带内的 106 栋 footprint 做最小面积外接矩形（OBB），统一缩放后沿远离路线方向退到临街立面之后（≥0.90 m）作背景/地标，高度按 `clip(3.0*实高/比例, 0.30, 0.70)`。
+  - **临街补建**：安亭真实建筑在 1:160 下稀疏且不连续，沿路线两侧连续生成 0.36–0.55 m 开间、0.32–0.40 m 进深、2.5–6 cm 细缝的临街立面（63 段）+ 急弯外侧 6 座圆形转角塔楼 +
+    起点/终点封口墙 4 段 + BFS 自动补缝塔楼 9 座（标准档半径 0.36–0.20 m；弯角放不下时松弛到 0.50–0.12 m，且保证圆塔边界离路线 ≥0.405 m）→ 共 **184 栋建筑**（106 真实 + 78 补建）。
+    路线两端各延长 0.8 m 布立面，防止起终点后侧漏出。
+  - **通道与封闭性**：路线走廊半宽 0.42 m（总宽 0.84 m，可过 90° 弯）；泄漏检查（规划净空 0.08 / 0.12 / 0.15 m）确认起点→终点可达 5329 / 4744 / 4330 格，
+    且离路线 >1 m 的自由区域为 0 格（街道被建筑完全封闭；2.5–6 cm 细缝小于车宽 0.19 m 与导航 BFS，车辆无法通过）。
+  - **街道小障碍**：13 个随机箱子/圆桶只放临街一侧（`lat=±(r+0.08..0.13)`），限制离弯道 ≥0.80 m、沿路线间距 ≥0.45 m，并按累计 0.19 m 规划净空 BFS 校验起点→终点仍可达（`reachable_bfs=True`）；
+    这些小障碍**不写入地图先验**，必须靠 360° 深度相机观测更新记忆。
+  - **场地规模**：14.08×11.71 m；`map_bounds=(-0.15, 14.25, -0.15, 11.9)` → 占据地图 **288×241=69,408 格**（0.05 m）；起点 (4.13, 2.50, 178°)，终点 (12.09, 8.62)。
+    最终场地 JSON `data/osm/anting_city_anting_2700.json`（本地，`data/` 不上传；结果 JSON 内嵌 arena，可据此复现/查看）。
+- **关键代码改动（向后兼容原 20 短场地）**：
+  - `toycar_space_memory.set_map_bounds(x0, x1, y0, y1, res=None)` 原地更新模块级地图边界/栅格数与 `_OFFSET_CACHE`；`SpaceSession` 构造时按 `arena["map_bounds"]` 切换，
+    `WorldMemory` 按当前 `nx/ny` 分配；`agent.py` 中射线/特征/导航清空/护栏采样全部改用 `self.map_x0/...`；短场地默认边界 `(-0.55, 5.55, -1.95, 1.95)` 不变。
+  - **静态地图先验**：`arena["map_prior"]=True`（仅城市场地）→ `SpaceSession._seed_map_prior()` 把 `building/wall` 写入 `mem.occ`、其余写入 `mem.free`；`--no-map-prior` 可做消融。
+  - **急弯低层回退（仅 `kind=="city"`）**：`_option_target()` 先算原 0.80 m 车头目标；若记忆导航路径 0.80 m 前视方位 >0.35 rad 或与选项方位差 >0.55 rad，进入弯道模式：
+    取路径弧长 0.45 m 前视点 + 路径法向横向偏移 `left_t`（沿用选项横向偏移），避免固定目标点落进弯角建筑；短场地不启用该回退（原结果可复现）。
+  - `toycar_space_env.build_arena_xml`：当 `bounds` 超出原小场地时动态平移/放大 `ground` 平面与 `grid_mat` 纹理重复；`reset` 默认读取 `arena["start_yaw"]`。
+  - `toycar_space_server` 支持 `arena_file` 与 `map_prior`，reset 返回扩展 arena 与 `map_prior`；`toycar_space_jev` 新增 `--arena-file` / `--no-map-prior`；`toycar_space_video` 支持城市场地
+    （建筑暖色、小障碍彩色、真实路线细蓝、闭环轨迹粗蓝、起点红圈/终点绿圆、1:160 信息、三行图例、0.26 m 车辆箭头，画布 1520×832）。
+- **主路线闭环结果（`anting_2700`, seed 9001；Jev v3 step45 与 MLP v3b 均零样本、不重训）**：
+
+| 策略 | 到达 | 时间 | 决策 | 最小净空 | 护栏修正（决策/步） | 右转观察 | 与专家一致率 | 推理中位 |
+|---|---|---|---|---|---|---|---|---|
+| 分层专家（带护栏） | 1/1 | 134.4 s | 392 | 0.171 m | 81 / 203 | 5 | — | — |
+| MLP v3b（带护栏） | 1/1 | 146.2 s | 418 | 0.171 m | 87 / 233 | 7 | 44.7% | <1 ms |
+| MLP v3b（no-guard） | 1/1 | 100.5 s | 283 | 0.100 m | 0 | 4 | 43.8% | <1 ms |
+| **Jev v3 step45（带护栏）** | **1/1** | **132.0 s** | 390 | 0.171 m | 79 / 209 | 4 | **90.0%** | 346 ms |
+| **Jev v3 step45（no-guard）** | **1/1** | **99.9 s** | 281 | 0.121 m | 0 | 4 | **90.4%** | 349 ms |
+| 专家无地图先验 `--no-map-prior`（120 s 上限） | 0/1 超时 | 120.4 s | 165 | 0.171 m | 91 / 262 | 3 | — | — |
+
+  - 主路线所有到达（含 no-guard）均 **0 碰撞 / 0 出界、0 倒车、0 卡死**，`reached_goal` 时距目标 0.21–0.22 m（终点视觉伺服归位锁定）；带护栏最小净空均为 0.171 m，
+    no-guard 靠策略自身保持 Jev 0.121 m / MLP 0.100 m（均无接触）。
+  - **Jev no-guard 用 99.9 s / 281 决策完成 16.81 m（7 个关键转向、13 个未见街道小障碍）**，说明 4B VLM 在「360° 深度记忆 + 记忆路径引导 + 7 候选方向评估」文本下具备长路线零样本选向与避障能力；
+    带护栏 132.0 s（护栏修正 79 决策/209 步、最小净空 0.171 m）略慢，差异来自护栏的保守减速/纠偏。
+  - MLP 与专家逐决策一致率仅 44% 却同样到达（no-guard 100.5 s），说明 7 个选项存在多条等价通路（slight_left/slight_right/left 混用），短场地的“逐决策一致率”不是到达的必要指标；
+    Jev 一致率 90% 更贴近专家轨迹。
+  - **无地图先验消融**：专家 120 s 只走 165 决策、倒车 100 步，最终离目标 10.84 m（比起点 10.04 m 更远），占据记忆仅 630 格（仅 2 m 量程内局部观测）；
+    封闭街道里仅靠 360° 深度探索无法判断“该往哪条街走”。静态建筑先验一次写入 184 栋建筑，实时只需感知 13 个小障碍。
+- **留出障碍布局 B（`anting_2700_b`, seed 9002；同路线/同真实建筑，重采临街补建/小障碍/光照）**：
+  - 186 栋建筑（106 真实 + 80 补建，其中 10 补缝塔楼）+ 13 个小障碍；同样通过 0.08 / 0.12 / 0.15 m 泄漏检查（可达 5323 / 4741 / 4326 格，far>1m=0）。
+  - 结果：专家带护栏 152 s 超时（0/1，251 决策，护栏 55 决策/139 步，倒车 101 步，卡在 (5.07, 7.97)）；Jev 带护栏 300 s 超时（0/1，415 决策，护栏 136 决策/308 步，倒车 232 步，卡在 (9.70, 8.87)）；
+    **no-guard 纯策略 MLP 1/1（107.7 s，279 决策，最小净空 0.141 m）、Jev 1/1（101.8 s，281 决策，最小净空 0.121 m，一致率 88.3%）均到达**。
+  - 原因：B 的随机障碍在约 s=9.13 / 9.68 m 处形成异侧双障碍（约 0.13 m 级箱体 + 0.08 m 级箱体，纵向仅约 0.55 m）；在 0.18 m 护栏安全半径膨胀后禁区几乎封住走廊，
+    低层护栏“改向 ↔ 倒车”陷入循环（与 v13 seed19 同类）；物理上仍有约 0.4 m 缝隙，故 no-guard 策略可挤过。这是护栏对紧凑双障碍偏保守 + 生成器未约束异侧障碍间距的共同问题；
+    后续建议生成器约束“异侧障碍纵向间距 ≥0.8 m 或最大半径 ≤0.10 m”，或给护栏加窄口前进模式，无需重训高层。
+- **演示与产物**：
+  - `results/toycar_space/space_city_anting_2700_jev_guard.mp4`（390 帧 @8 fps）/ `.png` 海报、`space_city_anting_2700_jev_noguard.mp4`（281 帧）/ `.png`；
+    俯视预览 `space_city_anting_2700_map.png` 与 B 图 `space_city_anting_2700_b_map.png`。
+  - 结果 JSON（均内嵌 arena + trace）：`space_city_anting_2700_{expert, expert_noprior, mlp_guard, mlp_noguard, jev_guard, jev_noguard}.json`、
+    `space_city_anting_2700_b_{expert, jev_guard, jev_noguard, mlp_noguard}.json`；帧目录 `_frames_*` 被 `.gitignore` 忽略、不入库。
+  - 本地数据：`data/osm/anting_buildings.json`、`anting_buildings_sw.json`、`anting_city_anting_2700.json`、`anting_city_anting_2700_b.json`（`data/` 不上传）。
+- **诚实局限**：① 只做了一条主路线（安亭环线前 2700 m）和一个留出障碍布局，尚未多路线/多 seed 统计；② 1:160 下真实建筑稀疏，多数“街道感”来自程序化临街立面/转角塔楼/补缝塔楼，
+  不是逐栋真实建筑的精确三维复刻；③ 静态建筑先验相当于“理想地图”，实车需预置地图/SLAM 或低速先建图，随机小障碍仍需 360° 深度实时观测（受 0.4 m 盲区 + 2 m 量程限制）；
+  ④ 护栏对紧凑异侧双障碍会保守卡死（布局 B 已复现）；⑤ 低层城市急弯前视回退是工程补丁，高层模型仍是短场地训练零样本迁移，未用长路线数据专门训练。
+
 ## 模型链接（不随仓库上传，本地保存）
 
 - 基座模型：`Qwen/Qwen3.5-4B`（ModelScope: <https://modelscope.cn/models/Qwen/Qwen3.5-4B>）
@@ -573,6 +646,23 @@ C:\Python314\python.exe toycar_space_policy_dagger.py --weights results/toycar_s
 # 实车结构件：FreeCAD 重做支架 + PrusaSlicer 切片（toycar 目录）
 D:\FreeCAD\bin\freecadcmd.exe d:\models\toycar\freecad\build_parts.py
 D:\PrusaSlicer\prusa-slicer-console.exe --export-gcode --printer-profile "Original Prusa i3 MK3S & MK3S+" --print-profile "0.20mm QUALITY @MK3" --material-profile "Generic PETG" --temperature 240 --bed-temperature 80 --fill-density 40% --perimeters 3 --support-material --output gcode\camera_bracket.gcode stl\camera_bracket.stl
+
+# 无车道可通行空间第四阶段：微缩安亭城市长路线（真实路线 2700 m + 真实建筑 + 街道障碍）
+C:\Python314\python.exe toycar_space_city.py --build --name anting_2700 --prefix-m 2700 --scale 160 --band-m 1.8 --n-obstacles 14 --seed 9001 --obstacle-seed 7 --out data/osm/anting_city_anting_2700.json --preview results/toycar_space/space_city_anting_2700_map.png
+C:\Python314\python.exe toycar_space_city.py --build --name anting_2700_b --prefix-m 2700 --scale 160 --band-m 1.8 --n-obstacles 14 --seed 9002 --obstacle-seed 41 --out data/osm/anting_city_anting_2700_b.json --preview results/toycar_space/space_city_anting_2700_b_map.png
+.venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9001 --tag space_city_anting_2700_expert --arena-file data/osm/anting_city_anting_2700.json --max-time 300 --frames
+.venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9001 --no-map-prior --tag space_city_anting_2700_expert_noprior --arena-file data/osm/anting_city_anting_2700.json --max-time 120
+.venv\Scripts\python.exe toycar_space_jev.py --policy mlp --mlp-weights results/toycar_space/space_policy_mlp_v3b.npz --seeds 9001 --tag space_city_anting_2700_mlp_guard --arena-file data/osm/anting_city_anting_2700.json --max-time 300
+.venv\Scripts\python.exe toycar_space_jev.py --policy mlp --mlp-weights results/toycar_space/space_policy_mlp_v3b.npz --seeds 9001 --no-guard --tag space_city_anting_2700_mlp_noguard --arena-file data/osm/anting_city_anting_2700.json --max-time 300
+$env:USE_HUB_KERNELS='NO'; .venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 9001 --tag space_city_anting_2700_jev_guard --arena-file data/osm/anting_city_anting_2700.json --max-time 300 --frames
+.venv\Scripts\python.exe toycar_space_video.py --json results/toycar_space/space_city_anting_2700_jev_guard.json --frames-dir results/toycar_space/_frames_space_city_anting_2700_jev_guard_seed9001 --out results/toycar_space/space_city_anting_2700_jev_guard.mp4 --fps 8 --poster results/toycar_space/space_city_anting_2700_jev_guard.png
+.venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 9001 --no-guard --tag space_city_anting_2700_jev_noguard --arena-file data/osm/anting_city_anting_2700.json --max-time 300 --frames
+.venv\Scripts\python.exe toycar_space_video.py --json results/toycar_space/space_city_anting_2700_jev_noguard.json --frames-dir results/toycar_space/_frames_space_city_anting_2700_jev_noguard_seed9001 --out results/toycar_space/space_city_anting_2700_jev_noguard.mp4 --fps 8 --poster results/toycar_space/space_city_anting_2700_jev_noguard.png
+# 留出障碍布局 B（seed 9002）
+.venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9002 --tag space_city_anting_2700_b_expert --arena-file data/osm/anting_city_anting_2700_b.json --max-time 150
+.venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 9002 --tag space_city_anting_2700_b_jev_guard --arena-file data/osm/anting_city_anting_2700_b.json --max-time 300 --frames
+.venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 9002 --no-guard --tag space_city_anting_2700_b_jev_noguard --arena-file data/osm/anting_city_anting_2700_b.json --max-time 150 --frames
+.venv\Scripts\python.exe toycar_space_jev.py --policy mlp --mlp-weights results/toycar_space/space_policy_mlp_v3b.npz --seeds 9002 --no-guard --tag space_city_anting_2700_b_mlp_noguard --arena-file data/osm/anting_city_anting_2700_b.json --max-time 150
 ```
 
 ## 版本记录
@@ -592,3 +682,4 @@ D:\PrusaSlicer\prusa-slicer-console.exe --export-gcode --printer-profile "Origin
 - `v11`：无车道可通行空间第三阶段（`toycar_space_choices.py`/`agent.py`/`collect.py`/`server.py`/`jev.py`/`policy_train.py`/`policy_dagger.py`/`video.py` + `train_space_v1.toml`）：7 方向选项目标点与专家转向分箱对齐（专家护栏修正 151→19）；72 维空间特征（含候选方向净空/导航势能/目标进展/记忆连通方向）训练轻量决策 MLP（约 1.7 万参数，<1 ms）+ 28 场地 DAgger 2722 帧；20 未见场地 **MLP 20/20 安全（37.12 s，最小间隙 0.191 m，与专家一致率 77.6%，右转观察 25 次）**，分层专家 20/20（36.88 s）；演示 `space_policy_mlp_v2b_demo_seed12.mp4`；Jev LoRA 4B 实验训练至 120 步（验证 0.412/0.369）与闭环探针记录，作为后续更丰富摘要重训基线
 - `v12`：无车道可通行空间第三阶段（续）Jev 4B LoRA v2：状态文本新增「记忆路径引导 + 7 候选方向净空/导航势能/势能改善/目标缩短评估」（与 MLP 72 维特征共用 `spatial_summary`，逐值回归一致）；重采 `data/space_sft_v2_enriched` 2723/705 帧配平 1818，`train_space_v2.toml` 从 v1 step-120 暖启动训练 2 轮 456 步（77.8 min），验证 160 帧 exact 0.381→**0.950**，全量 705 帧 **0.894 / 相邻 0.963**（排除专家自身超时的 seed207 后 628 帧 0.922 / 0.997）；20 未见场地 **Jev v2 带护栏 20/20（36.73 s，与专家一致率 93.5%，护栏修正 21 决策/50 步）**，**no-guard 纯策略 20/20（33.17 s，一致率 95.0%，0 护栏修正，最小间隙 0.141 m）**，推理中位 368 ms；产物 `space_jev_v2_eval.json`、`space_jev_v2_noguard20.json`、`space_jev_v2_val_step456.json`、`space_jev_v2_train_metrics.json`，演示 `space_jev_v2_demo_seed12.mp4`（带护栏）与 `space_jev_v2_noguard_demo_seed12.mp4`（纯策略），本地检查点 `runs/space_jev_v2/checkpoints/step-000456`
 - `v13`：实车 RGB-D 对齐（Orbbec Astra Mini S）+ 仿真/Jev/MLP v3：`../toycar` 更新 `autonomy/design.md`、`kicad/BOM.csv`（外购 `EXT_CAM_RGBD`/`EXT_CAM_USB`）、`kicad/design_notes.md`（5V_PI 经 Pi5 USB-A 0.35/0.5 A，载板不改线）、`freecad/build_parts.py` 重做 `camera_bracket`（相机舱 84.9×20×19.6、中心 (110,0,174.2)、下俯 0.10 rad、外廓 66.7×91×57.8、体积 34.1 cm³、包络与 360° 扫掠干涉 0）并导出 `stl/camera_bracket.stl` + `gcode/camera_bracket.gcode`（PETG 40%/3 圈/含支撑/4h32m）；`toycar_space_env.py`/`toycar_space_memory.py` 对齐 Astra（160×120 4:3、fovy 45.5°、有效深度 0.40–2.00 m、1.5% 丢点、相机前移 22.5 mm，未改 `toycar_mujoco.xml`）；重采 `data/space_sft_v3_astra` 2747/766（配平 1793，最长 777 token）、特征 1933/560 + DAgger 2770；新基准 20 场地：分层专家 19/20（40.24 s，seed19 超时）、**MLP v3b 带护栏 19/20（40.10 s，一致率 75.6%）/no-guard 20/20（33.48 s，77.2%）**；Jev v3（暖启动 v2 step456，微调 90/450 步后早停，全量验证 0.940/0.999，v2 zero-shot 0.944/0.999）**带护栏 19/20（39.90 s，一致率 93.0%）/no-guard 20/20（34.02 s，一致率 92.2%，0 护栏修正，最小间隙 0.141 m，推理中位 372 ms）**，唯一失败同为 seed19（护栏改向↔倒车脱困循环，no-guard 可安全通过）；演示 `space_jev_v3_astra_demo_seed12.mp4`；产物 `space_hier_expert_eval_astra.json`、`space_policy_mlp_v3b_*`、`space_jev_v3_astra_{val_step045,val_step090,train_metrics,eval,noguard20}.json`、`space_jev_v2_val_astra.json`
+- `v14`：无车道可通行空间第四阶段——微缩安亭城市长路线：`toycar_space_city.py` 取安亭真实路线前 2700 m（1:160 → 16.81 m）+ 106 栋真实 OSM 建筑（OBB 缩放到临街后方）+ 临街立面/转角塔楼/封口/补缝塔楼 78 栋（合计 184 栋）+ 4 段封口墙 + 临街小障碍 13 个，生成 14.08×11.71 m 封闭街道（泄漏检查 0.08/0.12/0.15 m 下 far>1m=0、起点→终点可达）；空间记忆新增 `set_map_bounds` 动态扩图到 288×241（69,408 格）、城市场景静态建筑先验 `map_prior=True`、city 专用急弯沿记忆路径 0.45 m 前视回退（短场地行为与 20 场地历史结果保持）；主路线 seed 9001 **专家带护栏 1/1（134.4 s / 392 决策 / 最小净空 0.171 m）、MLP v3b 带护栏 1/1（146.2 s）/ no-guard 1/1（100.5 s，最小净空 0.100 m）、Jev v3 step45 带护栏 1/1（132.0 s / 390 决策 / 护栏 79 决策 209 步 / 一致率 90.0% / 净空 0.171 m）/ no-guard 1/1（99.9 s / 281 决策 / 0 护栏 / 一致率 90.4% / 最小净空 0.121 m，0 碰撞 0 出界 0 倒车），专家关闭地图先验 120 s 超时（倒车 100 步、离目标 10.84 m）**；留出障碍布局 B（seed 9002，186 栋建筑）：专家/Jev 带护栏卡在紧凑异侧双障碍护栏窄口（0/1），**no-guard MLP 107.7 s、Jev 101.8 s 均 1/1 到达**；演示 `space_city_anting_2700_jev_guard.mp4/.png` 与 `..._jev_noguard.mp4/.png`，俯视 `space_city_anting_2700_map.png`，结果 `space_city_anting_2700_{expert,expert_noprior,mlp_guard,mlp_noguard,jev_guard,jev_noguard}.json`、`space_city_anting_2700_b_{expert,jev_guard,jev_noguard,mlp_noguard}.json`

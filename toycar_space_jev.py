@@ -111,7 +111,7 @@ def make_request(state_text, image_path):
 
 def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard=True,
                 save_frames_dir=None, dagger_frames_dir=None, dagger_writer=None,
-                dagger_split="dagger"):
+                dagger_split="dagger", arena_file=None, map_prior=None):
     if save_frames_dir:
         os.makedirs(save_frames_dir, exist_ok=True)
         frame0 = os.path.join(save_frames_dir, "d00000.png")
@@ -122,11 +122,17 @@ def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard
         tmpdir = os.path.join(tempfile.gettempdir(), "toycar_space_jev")
         os.makedirs(tmpdir, exist_ok=True)
         frame0 = os.path.join(tmpdir, f"rolling_s{seed:03d}.png")
-    resp = server.call({
+    req = {
         "cmd": "space_reset", "seed": int(seed), "max_time": float(max_time),
         "guard": bool(guard), "look_around": True, "frame": frame0,
-    })
+    }
+    if arena_file:
+        req["arena_file"] = arena_file
+    if map_prior is not None:
+        req["map_prior"] = bool(map_prior)
+    resp = server.call(req)
     arena = resp.get("arena")
+    arena_map_prior = resp.get("map_prior")
     st = resp["state"]
     text = resp["state_text"]
     frame_cur = frame0
@@ -234,6 +240,7 @@ def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard
                               if lat_ms else None),
         "elapsed_s": round(time.time() - t0, 1),
         "frames": int(ranged),
+        "map_prior": arena_map_prior,
         "arena": arena,
         "trace": row_trace,
     })
@@ -253,6 +260,10 @@ def main():
     ap.add_argument("--frames", action="store_true", help="保存每步前视图像（用于视频/演示）")
     ap.add_argument("--dagger-out", default=None, help="DAgger 输出目录：按 Jev 策略运行但用专家标签重标注")
     ap.add_argument("--max-decisions", type=int, default=600)
+    ap.add_argument("--arena-file", default=None,
+                    help="使用指定场地的 JSON（长路线/微型城市，如 data/osm/anting_city_anting_2700.json）")
+    ap.add_argument("--no-map-prior", action="store_true",
+                    help="关闭城市场地的静态地图先验（消融：仅靠 360° 深度记忆探索）")
     args = ap.parse_args()
     seeds = parse_seeds(args.seeds)
     guard = not args.no_guard
@@ -286,6 +297,8 @@ def main():
                 guard=guard, save_frames_dir=frames_dir,
                 dagger_frames_dir=(os.path.join(dagger_dir, "frames") if dagger_writer else None),
                 dagger_writer=dagger_writer, dagger_split=args.tag,
+                arena_file=args.arena_file,
+                map_prior=(False if args.no_map_prior else None),
             )
             rows.append(res)
             extra = ""

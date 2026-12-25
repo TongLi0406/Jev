@@ -161,6 +161,30 @@ def build_arena_xml(arena, fovy=ASTRA_FOVY, cam_pitch=ASTRA_CAM_PITCH):
     with open(XML_SRC, "r", encoding="utf-8") as f:
         xml = f.read()
     lg = arena["lighting"]
+    # 长路线/微型城市场地：扩大地面平面（默认 6×6 只覆盖原随机场地）；小场地保持原 XML 不变
+    bx0, bx1 = arena["bounds"][0]
+    by0, by1 = arena["bounds"][1]
+    gcx, gcy = 0.5 * (bx0 + bx1), 0.5 * (by0 + by1)
+    ghalf_x = 0.5 * (bx1 - bx0) + 2.0
+    ghalf_y = 0.5 * (by1 - by0) + 2.0
+    if abs(gcx) + ghalf_x > 6.0 or abs(gcy) + ghalf_y > 6.0:
+        old_ground = '<geom name="ground" type="plane" size="6 6 0.1"'
+        if old_ground not in xml:
+            raise RuntimeError("ground geom pattern not found in toycar XML")
+        xml = xml.replace(
+            old_ground,
+            f'<geom name="ground" type="plane" pos="{gcx:.3f} {gcy:.3f} 0" '
+            f'size="{ghalf_x:.3f} {ghalf_y:.3f} 0.1"',
+            1,
+        )
+        old_mat = '<material name="grid_mat" texture="grid" texrepeat="10 10" reflectance="0.1"/>'
+        if old_mat in xml:
+            xml = xml.replace(
+                old_mat,
+                f'<material name="grid_mat" texture="grid" '
+                f'texrepeat="{10.0 * ghalf_x / 6.0:.2f} {10.0 * ghalf_y / 6.0:.2f}" reflectance="0.1"/>',
+                1,
+            )
     old_grid = 'rgb1="0.85 0.85 0.85" rgb2="0.70 0.70 0.70"'
     new_grid = (f'rgb1="{lg["ground_rgb1"][0]:.3f} {lg["ground_rgb1"][1]:.3f} '
                 f'{lg["ground_rgb1"][2]:.3f}" rgb2="{lg["ground_rgb2"][0]:.3f} '
@@ -342,10 +366,13 @@ class SpaceEnv:
         self.pan = float(q[self.PAN_Q])
         self.pan_rate = float(self.d.qvel[self.PAN_D])
 
-    def reset(self, x=None, y=None, yaw=0.0, settle=True):
+    def reset(self, x=None, y=None, yaw=None, settle=True):
         sc = self.arena
         if x is None:
             x, y = sc["start"]
+            if yaw is None:
+                yaw = float(sc.get("start_yaw", 0.0))
+        elif yaw is None:
             yaw = 0.0
         mujoco.mj_resetData(self.m, self.d)
         self.d.qpos[0] = float(x)

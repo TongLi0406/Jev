@@ -43,12 +43,19 @@ def main():
                 if cmd == "space_reset":
                     if session is not None:
                         session.close()
+                    arena = None
+                    if req.get("arena_file"):
+                        # 长路线/微型城市场地（例如 data/osm/anting_city_anting_2700.json）
+                        from toycar_space_city import load_city_arena
+                        arena = load_city_arena(req["arena_file"])
                     session = SpaceSession(
                         int(req.get("seed", 0)),
                         max_time=float(req.get("max_time", 80.0)),
                         guard=bool(req.get("guard", True)),
                         look_around=bool(req.get("look_around", True)),
                         noise_sigma=float(req.get("noise_sigma", 0.004)),
+                        arena=arena,
+                        map_prior=req.get("map_prior"),
                     )
                     ds = session.decision_state()
                     frame = req.get("frame")
@@ -61,17 +68,28 @@ def main():
                         "expert_choice": ds["expert_choice"],
                         "expert_meta": ds["expert_meta"],
                         "scan_time_s": session.scan_time_s,
+                        "map_prior": bool(session.map_prior),
                         "goal": [float(session.goal[0]), float(session.goal[1])],
                         "rich_x": ds.get("rich_x"),
                         "arena": {
                             "seed": int(session.arena["seed"]),
+                            "name": session.arena.get("name"),
+                            "kind": session.arena.get("kind"),
                             "start": [float(v) for v in session.arena["start"]],
+                            "start_yaw": float(session.arena.get("start_yaw", 0.0)),
                             "goal": [float(v) for v in session.arena["goal"]],
                             "bounds": [[float(v) for v in b] for b in session.arena["bounds"]],
+                            "map_bounds": [float(v) for v in session.arena.get("map_bounds", [])],
+                            "route": session.arena.get("route"),
+                            "route_len_m": session.arena.get("route_len_m"),
+                            "real_route_m": session.arena.get("real_route_m"),
+                            "scale": session.arena.get("scale"),
+                            "n_buildings": session.arena.get("n_buildings"),
                             "obstacles": [
                                 {k: (float(v) if isinstance(v, (int, float)) else
                                      ([float(t) for t in v] if isinstance(v, (list, tuple)) else v))
-                                 for k, v in ob.items() if k in ("kind", "x", "y", "half", "r", "yaw", "wall")}
+                                 for k, v in ob.items()
+                                 if k in ("kind", "x", "y", "half", "r", "yaw", "wall", "building", "rgba")}
                                 for ob in session.arena["obstacles"]
                             ],
                         },

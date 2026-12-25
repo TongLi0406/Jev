@@ -14,12 +14,13 @@ import math
 import numpy as np
 
 from toycar_space_env import SpaceEnv, sample_arena, GOAL_RADIUS
+import toycar_space_memory as space_mem
 from toycar_space_memory import (
     WorldMemory, plan_memory, build_nav_field, follow_nav, pure_pursuit,
-    dilate_world, world_clearance, sample_world, _arc_points_dir,
-    MAP_X0, MAP_Y0, MAP_RES, MAP_NX, MAP_NY, SAFE_RADIUS,
+    dilate_world, world_clearance, sample_world, _arc_points_dir, nav_path,
+    SAFE_RADIUS,
 )
-from toycar_space_planner import CAND_STEERS, car_to_world
+from toycar_space_planner import CAND_STEERS, car_to_world, obstacle_mask
 from toycar_space_choices import OPTION_KEYS, OPTION_TARGETS, bin_steer
 
 NOISE_SIGMA = 0.004
@@ -49,18 +50,28 @@ class SpaceSession:
     """单个无车道场地上的空间记忆交互会话。"""
 
     def __init__(self, seed, max_time=80.0, guard=True, noise_sigma=NOISE_SIGMA,
-                 look_around=True, seed_rng=None):
-        self.seed = int(seed)
+                 look_around=True, seed_rng=None, arena=None, map_prior=None):
+        self.arena = arena if arena is not None else sample_arena(int(seed))
+        self.seed = int(self.arena.get("seed", seed))
+        self.map_prior = (bool(self.arena.get("map_prior", False))
+                          if map_prior is None else bool(map_prior))
         self.max_time = float(max_time)
         self.guard = bool(guard)
         self.noise_sigma = float(noise_sigma)
         self.look_around = bool(look_around)
-        self.arena = sample_arena(self.seed)
+        # 世界记忆地图范围随场地切换（默认 5.8×3.4 m；长路线/微型城市场地自带 map_bounds）
+        mb = self.arena.get("map_bounds") or space_mem.DEFAULT_MAP_BOUNDS
+        space_mem.set_map_bounds(*mb)
+        self.map_x0, self.map_x1, self.map_y0, self.map_y1 = [float(v) for v in mb]
+        self.map_res = float(space_mem.MAP_RES)
+        self.map_nx, self.map_ny = int(space_mem.MAP_NX), int(space_mem.MAP_NY)
         self.env = SpaceEnv(arena=self.arena, render=True)
         self.st = self.env.reset()
         self.goal = self.arena["goal"]
         self.rng = np.random.default_rng(int(seed_rng if seed_rng is not None else 7000 + self.seed))
         self.mem = WorldMemory()
+        if self.map_prior:
+            self._seed_map_prior()
 
         # 出发前环视一圈：真实云台转满 360° 写入 12 帧深度记忆
         t_scan = self.env.time
@@ -95,6 +106,20 @@ class SpaceSession:
         self._last_info = {"peak_current_A": 0.0}
         self.n_steps = 0
         self.n_decisions = 0
+
+    def _seed_map_prior(self):
+        """长路线城市地图先验：把场地里静态建筑/边界墙写入世界记忆（相当于已知城市地图），
+        随机小障碍不在先验里，仍需 360° 深度相机实际观测后才进入记忆。"""
+        xs = self.map_x0 + (np.arange(self.map_nx, dtype=np.float32) + 0.5) * self.map_res
+        ys = self.map_y0 + (np.arange(self.map_ny, dtype=np.float32) + 0.5) * self.map_res
+        XX, YY = np.meshgrid(xs, ys, indexing="ij")
+        static = [ob for ob in self.arena["obstacles"] if ob.get("building") or ob.get("wall")]
+        occ = np.zeros((self.map_nx, self.map_ny), dtype=bool)
+        if static:
+            occ = obstacle_mask({"obstacles": static}, XX, YY, margin=0.0)
+        self.mem.occ |= occ
+        self.mem.free |= ~occ
+        self.mem.free &= ~self.mem.occ
 
     # ---------------- basic helpers ----------------
     def close(self):
@@ -149,9 +174,9 @@ class SpaceSession:
         pts = _arc_points_dir(steer, direction=direction, length=length)
         arr = np.asarray(pts, dtype=np.float32)
         wxs, wys = car_to_world(x, y, yaw, arr[:, 0], arr[:, 1])
-        ix = np.floor((wxs - MAP_X0) / MAP_RES).astype(np.int32)
-        iy = np.floor((wys - MAP_Y0) / MAP_RES).astype(np.int32)
-        inb = (ix >= 0) & (ix < MAP_NX) & (iy >= 0) & (iy < MAP_NY)
+        ix = np.floor((wxs - self.map_x0) / self.map_res).astype(np.int32)
+        iy = np.floor((wys - self.map_y0) / self.map_res).astype(np.int32)
+        inb = (ix >= 0) & (ix < self.map_nx) & (iy >= 0) & (iy < self.map_ny)
         if not np.all(inb):
             return False, 0.0, 1.0
         if np.any(block[ix, iy]):
@@ -243,9 +268,9 @@ class SpaceSession:
         n = int(max_len / step)
         for k in range(1, n + 1):
             d = k * step
-            ix = int(math.floor((x + d * c - MAP_X0) / MAP_RES))
-            iy = int(math.floor((y + d * s - MAP_Y0) / MAP_RES))
-            if ix < 0 or ix >= MAP_NX or iy < 0 or iy >= MAP_NY:
+            ix = int(math.floor((x + d * c - self.map_x0) / self.map_res))
+            iy = int(math.floor((y + d * s - self.map_y0) / self.map_res))
+            if ix < 0 or ix >= self.map_nx or iy < 0 or iy >= self.map_ny:
                 return (k - 1) * step
             if self.mem.occ[ix, iy]:
                 return (k - 1) * step
@@ -262,8 +287,8 @@ class SpaceSession:
         ij = np.argwhere(self.mem.occ)
         nearest = []
         if len(ij):
-            ox = MAP_X0 + (ij[:, 0] + 0.5) * MAP_RES
-            oy = MAP_Y0 + (ij[:, 1] + 0.5) * MAP_RES
+            ox = self.map_x0 + (ij[:, 0] + 0.5) * self.map_res
+            oy = self.map_y0 + (ij[:, 1] + 0.5) * self.map_res
             dx = ox - x
             dy = oy - y
             dist = np.hypot(dx, dy)
@@ -317,8 +342,8 @@ class SpaceSession:
         gx, gy = float(self.goal[0]), float(self.goal[1])
 
         def sample(arr, px, py):
-            ix = int(np.clip((px - MAP_X0) / MAP_RES, 0, MAP_NX - 1))
-            iy = int(np.clip((py - MAP_Y0) / MAP_RES, 0, MAP_NY - 1))
+            ix = int(np.clip((px - self.map_x0) / self.map_res, 0, self.map_nx - 1))
+            iy = int(np.clip((py - self.map_y0) / self.map_res, 0, self.map_ny - 1))
             return float(arr[ix, iy])
 
         cur_nav = sample(nav, x, y)
@@ -557,6 +582,54 @@ class SpaceSession:
             self.docking = False
         self._reset_progress()
 
+    def _option_target(self, choice, x, y, yaw):
+        """把高层方向选项映射为低层纯追踪目标点。
+
+        普通路段沿用原设计：车头前方 0.80 m + 选项横向偏移（与原第三阶段完全一致）。
+        长路线/微型城市的 90° 急弯里，固定 0.8 m 车头目标会落进弯角建筑（选项最大方位仅
+        26°，车在弯前 0.8 m 内任何选项目标都在走廊外）；此时改用「记忆导航路径 0.45 m
+        前视点 + 选项相对路径的横向偏移」，让低层能跟着记忆地图的街道绕过弯角。
+        是否进入弯道由记忆路径 0.80 m 前视方位判断（>~20° 或与选项方位差 >~32°）。
+        """
+        fwd_t, left_t = OPTION_TARGETS[choice]
+        tx, ty = car_to_world(x, y, yaw, fwd_t, left_t)
+        # 仅长路线/微型城市场地启用急弯路径前视回退；原 5.8×3.4 m 随机场地保持原行为（历史结果可复现）
+        if self.arena.get("kind") != "city" or self.nav_field is None:
+            return tx, ty
+        path = nav_path(self.nav_field, (x, y), max_pts=120)
+        if len(path) < 3:
+            return tx, ty
+        dx = path[:, 0].astype(np.float64) - x
+        dy = path[:, 1].astype(np.float64) - y
+        seg = np.hypot(np.diff(path[:, 0]), np.diff(path[:, 1]))
+        d0 = float(np.hypot(dx[0], dy[0]))
+        cum = np.concatenate([[d0], d0 + np.cumsum(seg)])
+        k8 = min(max(int(np.searchsorted(cum, fwd_t)), 1), len(path) - 1)
+        px8, py8 = float(path[k8, 0]), float(path[k8, 1])
+        gf8 = math.cos(yaw) * (px8 - x) + math.sin(yaw) * (py8 - y)
+        gl8 = -math.sin(yaw) * (px8 - x) + math.cos(yaw) * (py8 - y)
+        bear_path = math.atan2(gl8, gf8)
+        bear_opt = math.atan2(left_t, fwd_t)
+        if abs(bear_path) <= 0.35 and abs(bear_path - bear_opt) <= 0.55:
+            return tx, ty
+        # 弯道模式：前视距离缩短到 0.45 m（与专家纯追踪一致），0.8 m 前视在 0.93 m 宽
+        # 街道里会过早转向切进内侧墙角；0.45 m 让圆弧刚好从弯前 ~0.35 m 起转。
+        look_c = 0.45
+        k = min(max(int(np.searchsorted(cum, look_c)), 1), len(path) - 1)
+        px, py = float(path[k, 0]), float(path[k, 1])
+        # 路径前视点处的切向（取前后 4 个栅格点估计）
+        ka = max(k - 4, 0)
+        kb = min(k + 4, len(path) - 1)
+        tan_x = float(path[kb, 0] - path[ka, 0])
+        tan_y = float(path[kb, 1] - path[ka, 1])
+        tn = math.hypot(tan_x, tan_y)
+        if tn < 1e-6:
+            return tx, ty
+        tan_x /= tn
+        tan_y /= tn
+        nlx, nly = -tan_y, tan_x   # 路径切向的左侧法向
+        return px + nlx * left_t, py + nly * left_t
+
     def apply_choice(self, choice):
         """执行一个高层方向选项（0.3 s 低层控制），必要时做右转左右观察/安全兜底/终点归位。"""
         if self.terminal():
@@ -584,11 +657,10 @@ class SpaceSession:
             self.n_looks += 1
             self._reset_progress()
 
-        # 选项 -> 固定世界目标点（0.3 s 内纯追踪平滑收敛）
+        # 选项 -> 世界目标点（0.3 s 内纯追踪平滑收敛；急弯时沿记忆路径前视点绕弯）
         self._ensure_memory()
         x0, y0, yaw0 = self.env.x, self.env.y, self.env.yaw
-        fwd_t, left_t = OPTION_TARGETS[choice]
-        tx, ty = car_to_world(x0, y0, yaw0, fwd_t, left_t)
+        tx, ty = self._option_target(choice, x0, y0, yaw0)
 
         steps_done = 0
         while steps_done < DECISION_STEPS and not self.terminal():
@@ -627,8 +699,8 @@ class SpaceSession:
                 v_t = 0.17
                 # 原始 Jev 对照：只在记忆里记录车身附近净空用于统计
                 clr_map = world_clearance(self.mem.occ)
-                ix = int(np.clip((x - MAP_X0) / MAP_RES, 0, MAP_NX - 1))
-                iy = int(np.clip((y - MAP_Y0) / MAP_RES, 0, MAP_NY - 1))
+                ix = int(np.clip((x - self.map_x0) / self.map_res, 0, self.map_nx - 1))
+                iy = int(np.clip((y - self.map_y0) / self.map_res, 0, self.map_ny - 1))
                 self._track_clearance(float(clr_map[ix, iy]))
             throttle = self._forward_throttle(v_t)
             pan_cmd = self.env.pan_cmd_toward(0.0)

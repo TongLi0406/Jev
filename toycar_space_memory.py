@@ -16,12 +16,25 @@ from toycar_space_planner import (
     FWD_MIN, CELL, N_F, N_L, LAT_HALF, VIS_ROW0,
 )
 
-# 世界地图（m）：比场地四壁略大一圈，便于把墙外也视为不可通行
+# 世界地图（m）：比场地四壁略大一圈，便于把墙外也视为不可通行。
+# 默认范围对应原 5.8×3.4 m 随机场地；长路线/微型城市场地在 SpaceSession 初始化时
+# 通过 set_map_bounds() 切换到 arena["map_bounds"]（原地更新全局变量，缩短/长路线同一套代码）。
 MAP_RES = 0.05
-MAP_X0, MAP_X1 = -0.55, 5.55
-MAP_Y0, MAP_Y1 = -1.95, 1.95
+DEFAULT_MAP_BOUNDS = (-0.55, 5.55, -1.95, 1.95)
+MAP_X0, MAP_X1, MAP_Y0, MAP_Y1 = DEFAULT_MAP_BOUNDS
 MAP_NX = int(round((MAP_X1 - MAP_X0) / MAP_RES))
 MAP_NY = int(round((MAP_Y1 - MAP_Y0) / MAP_RES))
+
+
+def set_map_bounds(x0, x1, y0, y1, res=None):
+    """切换世界记忆地图范围（原地更新本模块全局变量；调用方需保证不与旧世界混用）。"""
+    global MAP_RES, MAP_X0, MAP_X1, MAP_Y0, MAP_Y1, MAP_NX, MAP_NY
+    if res is not None:
+        MAP_RES = float(res)
+    MAP_X0, MAP_X1, MAP_Y0, MAP_Y1 = float(x0), float(x1), float(y0), float(y1)
+    MAP_NX = int(round((MAP_X1 - MAP_X0) / MAP_RES))
+    MAP_NY = int(round((MAP_Y1 - MAP_Y0) / MAP_RES))
+    _OFFSET_CACHE.clear()
 
 OBS_H = 0.045          # 高于此高度视为障碍点（与 stage1 depth_to_bev 一致）
 SAFE_RADIUS = 0.18     # 车体中心到障碍物单元的安全半径（车体半对角线约 0.12 + 余量）
@@ -126,8 +139,9 @@ class WorldMemory:
     """持久的 360° 世界占据/自由地图。"""
 
     def __init__(self):
-        self.occ = np.zeros((MAP_NX, MAP_NY), dtype=bool)
-        self.free = np.zeros((MAP_NX, MAP_NY), dtype=bool)
+        self.nx, self.ny = MAP_NX, MAP_NY
+        self.occ = np.zeros((self.nx, self.ny), dtype=bool)
+        self.free = np.zeros((self.nx, self.ny), dtype=bool)
         self.n_views = 0
 
     def update(self, depth, cam_pos, cam_rot, width, height, fovy,
@@ -170,7 +184,7 @@ class WorldMemory:
     def stats(self):
         known = self.known()
         return {
-            "map_cells": int(MAP_NX * MAP_NY),
+            "map_cells": int(self.nx * self.ny),
             "occ_cells": int(self.occ.sum()),
             "free_cells": int(self.free.sum()),
             "known_ratio": round(float(known.mean()), 3),
