@@ -433,7 +433,7 @@ hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚
 - **产物**：`results/toycar_space/space_jev_v2_eval.json`（带护栏 20 场地完整 trace）、`space_jev_v2_noguard20.json`、`space_jev_v2_val_step456.json`
   （全量 705 帧逐帧预测/混淆矩阵）、`space_jev_v2_train_metrics.json`（验证曲线与汇总）；代码 `train_space_v2.toml` 及更新后的
   `toycar_space_agent.py`、`toycar_space_collect.py`、`toycar_space_jev.py`；本地数据 `data/space_sft_v2_enriched`、本地检查点
-  `runs/space_jev_v2/checkpoints/step-000456`（60/120/180/240/300/360/420/456 均本地保留）。
+  `runs/space_jev_v2/checkpoints/step-000456`（最终权重 `adapter_model.safetensors` 用 LFS 上传，`head.pt` 等随仓库保存；60–420 步检查点仅本地保留）。
 
 ## 模型链接（不随仓库上传，本地保存）
 
@@ -447,7 +447,7 @@ hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚
 - 第三阶段空间高层模型：
   - 独特空间决策 MLP：`results/toycar_space/space_policy_mlp_v2b.npz`（约 1.7 万参数，含归一化均值/方差，随仓库保存）+ `_metrics.json`
   - Jev 空间 LoRA v1 基线：`runs/space_jev_v1/checkpoints/step-000120`（本地，训练到 120/223 步）
-  - Jev 空间 LoRA v2：`runs/space_jev_v2/checkpoints/step-000456`（本地，完整 2 轮 456 步，闭环 20/20；同目录保留 60/120/180/240/300/360/420 步检查点）
+  - Jev 空间 LoRA v2：`runs/space_jev_v2/checkpoints/step-000456`（完整 2 轮 456 步，闭环 20/20；`adapter_model.safetensors` 用 LFS 上传，`adapter_config.json`、`head.pt`、`trainer_state.json`、`training_config.json`、`training_metrics.json` 随仓库保存；同目录 60/120/180/240/300/360/420 步检查点仅本地保留）
 - 训练/评测数据：MetaDrive `data/drive_sft_v4/`；toycar `data/toy_sft_v1/`、`data/toy_sft_v2/`；空间高层 `data/space_sft_v1/`、`data/space_sft_v2_enriched/`（JevAny SFT）、`data/space_policy_v1_v2/`（72 维特征 + DAgger，均本地）
 
 ## 复现命令（Windows / ROCm，`.venv` 复用 `C:\Users\TL\rocm-env`）
