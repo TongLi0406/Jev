@@ -58,6 +58,8 @@ def main():
                         arena=arena,
                         map_prior=req.get("map_prior"),
                         dynamic_map=req.get("dynamic_map"),
+                        ttc_brake=(True if req.get("ttc_brake") is None
+                                   else bool(req.get("ttc_brake"))),
                     )
                     ds = session.decision_state()
                     frame = req.get("frame")

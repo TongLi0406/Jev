@@ -111,7 +111,8 @@ def make_request(state_text, image_path):
 
 def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard=True,
                 save_frames_dir=None, dagger_frames_dir=None, dagger_writer=None,
-                dagger_split="dagger", arena_file=None, map_prior=None, dynamic_map=None):
+                dagger_split="dagger", arena_file=None, map_prior=None, dynamic_map=None,
+                ttc_brake=None):
     if save_frames_dir:
         os.makedirs(save_frames_dir, exist_ok=True)
         frame0 = os.path.join(save_frames_dir, "d00000.png")
@@ -132,6 +133,8 @@ def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard
         req["map_prior"] = bool(map_prior)
     if dynamic_map is not None:
         req["dynamic_map"] = bool(dynamic_map)
+    if ttc_brake is not None:
+        req["ttc_brake"] = bool(ttc_brake)
     resp = server.call(req)
     arena = resp.get("arena")
     arena_map_prior = resp.get("map_prior")
@@ -206,6 +209,7 @@ def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard
         d_look = int(result.get("n_looks", 0) - prev_result.get("n_looks", 0))
         d_rev = int(result.get("reverse_steps", 0) - prev_result.get("reverse_steps", 0))
         d_dock = int(result.get("docking_steps", 0) - prev_result.get("docking_steps", 0))
+        d_ttc = int(result.get("ttc_brake_events", 0) - prev_result.get("ttc_brake_events", 0))
         row_trace.append({
             "decision": decisions,
             "t": st["t"], "x": st["x"], "y": st["y"], "yaw": st["yaw"],
@@ -213,6 +217,7 @@ def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard
             "choice": choice, "expert": expert_choice, "agreed": bool(choice == expert_choice),
             "conf": conf, "guard_override_delta": d_ovr,
             "look_delta": d_look, "reverse_delta": d_rev, "dock_delta": d_dock,
+            "ttc_brake_delta": d_ttc,
             "t_after": result["time_s"],
             "peds": st.get("peds", []), "dynamic": st.get("dynamic"),
             "ped_min_clearance": result.get("ped_min_clearance_m"),
@@ -274,6 +279,8 @@ def main():
                     help="关闭城市场地的静态地图先验（消融：仅靠 360° 深度记忆探索）")
     ap.add_argument("--no-dynamic-map", action="store_true",
                     help="关闭动态分层地图（房间行人场景基线：沿用只增不减的静态记忆）")
+    ap.add_argument("--no-ttc-brake", action="store_true",
+                    help="关闭动态场景的 TTC 刹停规则（消融：只保留动态分层地图 + 原护栏）")
     args = ap.parse_args()
     seeds = parse_seeds(args.seeds)
     guard = not args.no_guard
@@ -310,6 +317,7 @@ def main():
                 arena_file=args.arena_file,
                 map_prior=(False if args.no_map_prior else None),
                 dynamic_map=(False if args.no_dynamic_map else None),
+                ttc_brake=(False if args.no_ttc_brake else None),
             )
             rows.append(res)
             extra = ""
@@ -318,6 +326,8 @@ def main():
             if res.get("ped_min_clearance_m") is not None:
                 extra += (f" ped_clr={res['ped_min_clearance_m']}"
                           f" ped_hit={res.get('ped_contact')}")
+            if res.get("ttc_brake_events"):
+                extra += f" ttc_brake={res['ttc_brake_events']}/{res.get('ttc_brake_steps')}"
             print(f"{args.policy:6s} seed{seed:2d} {res['end_reason']:14s} safe={res['safe']} "
                   f"t={res['time_s']:5.2f}s dec={res['decision_calls']:3d} looks={res['looks']} "
                   f"ovr={res['guard_overrides']:2d} rev={res['reverse_steps']} "
@@ -348,6 +358,8 @@ def main():
         "total_ped_contacts": sum(1 for r in rows if r.get("ped_contact")),
         "min_ped_clearance_m": min((r["ped_min_clearance_m"] for r in rows
                                     if r.get("ped_min_clearance_m") is not None), default=None),
+        "total_ttc_brake_events": sum(r.get("ttc_brake_events", 0) for r in rows),
+        "total_ttc_brake_steps": sum(r.get("ttc_brake_steps", 0) for r in rows),
         "dynamic_map": bool(rows[0].get("dynamic_map")) if rows else False,
         "expert_agreed": agreed, "expert_compared": compared,
         "expert_agreement_rate": round(agreed / compared, 4) if compared else None,

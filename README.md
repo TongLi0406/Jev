@@ -88,12 +88,16 @@ MuJoCo 物理尺度闭环仿真（短时分场景测试 + 小数据增量微调�
     `toycar_space_env` 增加行人运动学/接触判定（`pedestrian_collision`、`ped_min_clearance_m`），`toycar_space_jev`/server 支持 `--no-dynamic-map` 基线开关与动态统计字段。
   - `WorldMemory(dynamic=True)` 动态分层地图：初始 360° 扫描/先验进静态层 `static_occ`；运行期非静态观测动态聚类成轨迹（平滑速度、相对自车 TTC），
     动态格带 `ttl_s=0.9 s`；逼近目标按 `max(ttl, min(ttc, 1.2 s))` 延长保留，TTC 过期/远离后按 TTL 自动清除；沿速度前推 0.55 s 预测占用；对外 `occ=static|dyn`，规划/护栏/特征无需改动即可见动静障碍。
+  - **TTC 刹停规则（v15.1，本次新增）**：动态场景 `guard=True` 下每 0.1 s 重算轨迹 TTC，`TTC≤3.0 s`、或目标速度前推 0–0.9 s 进入车前走廊（1.15 m×±0.45 m）、或动态目标贴近 ≤0.95 m 即刹停；
+    危险消失先短保持 0.6 s，再停稳左右 60° 观察确认 1.8 m 内无动态轨迹后才释放（等待期间每 1 s 复扫），避免行人出前视视野后从盲区折返；`--no-ttc-brake` 可关闭做消融。
   - 主场景 seed 9101 对照（专家 / MLP v3b / Jev v3 step45，各带/不带护栏，90 s 上限）：
     **静态记忆**下带护栏 3 组全部 90 s 超时（0/3，倒车 76–89 步，`mem_occ` 1280–1351 格 vs 纯房间 1097 格，行人残影墙堵路），no-guard 3 组全部 `pedestrian_collision`（17.6–17.7 s）；
-    **动态分层地图**下带护栏 3 组全部 1/1 到达（35.1 s / 80 决策，0 碰撞，`dyn_cleared_cells` 271–299，结束时 `dyn_cells_final=0`、`mem_occ=1097`=纯静态房间布局，Jev 一致率 100% / 中位 381 ms），
-    但最小行人净空仅 0.025–0.034 m（近失，不是真正礼让）；动态 no-guard 中 MLP/Jev 仍撞行人（19.2 s，净空 -0.045/-0.06 m），仅专家 no-guard 1/1（34.8 s，净空 0.107 m）。
-  - 诚实结论：动态分层地图 + TTL/TTC 自动清除**解决了残影墙导致的卡死**（结束无残影、护栏组全部到达），但**还没解决让行安全**：主相位 TTC 最小 2.67 s 未触发 <2 s 预警，行人在 58.4° 前视 FOV + 0.4 m 深度盲区内贴侧穿过；
-    额外相位 2（seed 9102）动态专家虽到达但净空 -0.002 m（TTC 预警 1 次，min TTC 1.44 s），下一步需主动侧向/360° 观察 + TTC 刹停/让行规则。演示 `room_ped_dyn_jev_guard.mp4` / `.png`、`room_ped_static_jev_guard.mp4` / `.png`。
+    **动态分层地图**下所有运行结束 `dyn_cells_final=0`、`mem_occ=1097`=纯静态房间布局（累计清除 264–299 格）；带护栏不带 TTC（`--no-ttc-brake`）3 组 1/1 到达（35.1 s / 80 决策，净空仅 0.025–0.034 m 近失）；
+    **带护栏 + TTC 刹停** 3 组全部 **1/1 到达（40.5–40.6 s / 88 决策，0 碰撞、0 护栏修正、0 倒车，行人最小净空提升到 0.156–0.179 m，约 5 倍；每组 2 次/30 步刹停 + 4 次确认观察；Jev 40.5 s、专家一致率 98.9%、推理中位 359 ms）**；
+    动态 no-guard 中 MLP/Jev 仍撞行人（19.2 s，净空 -0.045/-0.06 m），仅专家 no-guard 1/1（34.8 s，净空 0.107 m）。
+  - 补充单次横穿+停留场景（`room_ped_yield`, seed 9104）：静态专家 36.3 s / 净空 0.019 m，动态无 TTC 38.1 s / 0.537 m，动态 +TTC 刹停 43.1 s / 净空 **0.994 m**（1 次/50 步刹停、5 次确认观察）。
+    诚实局限：相位 2（seed 9102）带 TTC 反而 18.3 s 撞人（-0.001 m，刹停 2 次/6 步→太晚），相位 3 带 TTC 净空 0.043 m 小于无 TTC 的 0.102 m；
+    固定前视 FOV 58.4° + 0.4 m 盲区下，行人太晚进入冲突航向时 TTC 仍来不及；下一步需行驶中主动侧向/360° 观察、接近横穿区预减速与 RGB/YOLO 语义补盲。演示 `room_ped_dyn_jev_guard.mp4` / `.png`、`room_ped_static_jev_guard.mp4` / `.png`。
 
 ## 目录
 
@@ -568,7 +572,7 @@ hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚
   不是逐栋真实建筑的精确三维复刻；③ 静态建筑先验相当于“理想地图”，实车需预置地图/SLAM 或低速先建图，随机小障碍仍需 360° 深度实时观测（受 0.4 m 盲区 + 2 m 量程限制）；
   ④ 护栏对紧凑异侧双障碍会保守卡死（布局 B 已复现）；⑤ 低层城市急弯前视回退是工程补丁，高层模型仍是短场地训练零样本迁移，未用长路线数据专门训练。
 
-### 无车道可通行空间第五阶段：房间行人横穿 + 动态分层地图（TTL/TTC 自动清除对照）
+### 无车道可通行空间第五阶段：房间行人横穿 + 动态分层地图（TTL/TTC 自动清除 + TTC 刹停规则）
 
 - **问题**：前四阶段所有障碍都是静态的；真实房间里有人横穿时，Jev 这套 360° 深度记忆会怎样？
   “每帧深度反投影加进占据地图、障碍只增不减”的静态地图会把行人写成永久残影，因此本阶段先造房间横穿场景测当前表现，再做动态分层地图 + TTC 自动清除，并做完整对照。
@@ -586,6 +590,11 @@ hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚
     同时沿速度方向前推 `pred_horizon_s = 0.55 s` 的预测占用（预测格过期时间 `min(ttl, max(0.35, horizon))`，目标转向/离开即自动回滚）；
   - 对外始终 `occ = static_occ | dyn`，既有 Dijkstra 势场 / 7 候选评估 / 护栏 / 记忆弧规划直接可见动态占用；动态场景每 0.3 s 重建一次导航势场，状态文本追加 `动态障碍（360°深度在线检测，会移动，按 TTC 预测）：左前 1.2 m，TTC 1.4 s`；
   - 统计字段：`dyn_peak_cells`、`dyn_cleared_cells`（累计自动清除格数）、`dyn_cells_final`、`dyn_min_ttc`、`dyn_ttc_alerts`、`static_occ_cells`、`ped_min_clearance_m`、`ped_contact`，并写入结果 JSON / trace。
+- **TTC 刹停规则（v15.1，`toycar_space_agent.py`；仅 `dynamic_map + guard` 生效，`--no-ttc-brake` 关闭做消融）**：
+  - 每个 0.1 s 低层控制步读取 0.9 s 内观测到的动态轨迹，按当前车速重算 TTC：`closing = -(r·(v_obj-v_ego))/|r|`，`TTC=(|r|-R车-R物)/closing`；
+  - 危险判据（任一成立即刹停：`v_t=0, steer=0`）：① `TTC ≤ 3.0 s`；② 沿目标速度前推 0–0.9 s 进入自车前方走廊（长 1.15 m、半宽 ±0.45 m）；③ 动态目标贴近 ≤0.95 m 且位于前方/侧前方；
+  - 危险消失后先短保持 0.6 s，再停稳并左右 60° 观察确认：`1.8 m` 内无近期动态轨迹才释放；等待期间每 1 s 复扫一次（`ttc_verify_looks`），避免行人刚出前视视野又从盲区折返撞上；
+  - 停车让行期间不计入“原地卡死”超时；动态目标活跃时暂缓“右转前 2 s 左右观察”，避免刹停让行被额外延误；结果/trace 新增 `ttc_brake_events`、`ttc_brake_steps`、`ttc_verify_looks`、`ttc_brake_delta`。
 - **主场景对照结果（`room_ped_cross`, seed 9101，max-time 90 s；`ped_clr` 为车身包络与行人躯干的最小净空，负值=重叠/碰撞）**：
 
 | 策略 | 记忆地图 | 到达/结果 | 时间 | 决策 | ped_clr | 行人接触 | 护栏修正/倒车 | 结束占据格 |
@@ -596,37 +605,47 @@ hold 冻结上报位姿会让长弯道估计指标变差，后续可改为“虚
 | 专家（no-guard） | 静态记忆 | 0/1 pedestrian_collision | 17.7 s | 46 | 0.007 m | 是 | 0 / 0 | 1264 |
 | MLP v3b（no-guard） | 静态记忆 | 0/1 pedestrian_collision | 17.6 s | 45 | 0.004 m | 是 | 0 / 0 | 1258 |
 | Jev v3 step45（no-guard） | 静态记忆 | 0/1 pedestrian_collision | 17.6 s | 45 | 0.005 m | 是 | 0 / 0 | 1264 |
-| 专家（带护栏） | **动态分层** | **1/1 reached_goal** | 35.1 s | 80 | 0.034 m | 否 | 0 / 0 | 1097 |
-| MLP v3b（带护栏） | **动态分层** | **1/1 reached_goal** | 35.1 s | 80 | 0.025 m | 否 | 0 / 0 | 1097 |
-| **Jev v3 step45（带护栏）** | **动态分层** | **1/1 reached_goal** | **35.1 s** | 80 | 0.034 m | 否 | 0 / 0 | 1097 |
+| 专家（带护栏, +TTC 刹停） | **动态分层** | **1/1 reached_goal** | 40.5 s | 88 | 0.156 m | 否 | 0 / 0 | 1097 |
+| MLP v3b（带护栏, +TTC 刹停） | **动态分层** | **1/1 reached_goal** | 40.6 s | 88 | 0.179 m | 否 | 0 / 0 | 1097 |
+| **Jev v3 step45（带护栏, +TTC 刹停）** | **动态分层** | **1/1 reached_goal** | **40.5 s** | 88 | 0.157 m | 否 | 0 / 0 | 1097 |
+| 专家（带护栏, `--no-ttc-brake`） | 动态分层 | 1/1 reached_goal | 35.1 s | 80 | 0.034 m | 否 | 0 / 0 | 1097 |
+| MLP v3b（带护栏, `--no-ttc-brake`） | 动态分层 | 1/1 reached_goal | 35.1 s | 80 | 0.025 m | 否 | 0 / 0 | 1097 |
+| Jev v3 step45（带护栏, `--no-ttc-brake`） | 动态分层 | 1/1 reached_goal | 35.1 s | 80 | 0.034 m | 否 | 0 / 0 | 1097 |
 | 专家（no-guard） | 动态分层 | **1/1 reached_goal** | 34.8 s | 71 | 0.107 m | 否 | 0 / 0（3 次观察） | 1097 |
 | MLP v3b（no-guard） | 动态分层 | 0/1 pedestrian_collision | 19.2 s | 43 | -0.045 m | 是 | 0 / 0 | 1097 |
 | Jev v3 step45（no-guard） | 动态分层 | 0/1 pedestrian_collision | 19.2 s | 43 | -0.060 m | 是 | 0 / 0 | 1097 |
 
   动态分层组补充统计（纯静态房间布局为 **1097 格**；所有动态组结束时 `dyn_cells_final=0`、`static_occ_cells=1097`）：
 
-| 动态分层运行 | 动态峰值格 | 累计自动清除格 | 结束 mem_occ | min TTC | TTC 预警 | 说明 |
-|---|---|---|---|---|---|---|
-| 专家带护栏 | 50 | 299 | 1097 | 2.67 s | 0 | 35.1 s 到达，净空 0.034 m 近失 |
-| MLP 带护栏 | 50 | 271 | 1097 | 2.71 s | 0 | 35.1 s 到达，净空 0.025 m 近失 |
-| Jev 带护栏 | 50 | 299 | 1097 | 2.67 s | 0 | 35.1 s 到达，专家一致率 100%，推理中位 381 ms |
-| 专家 no-guard | 50 | 284 | 1097 | 2.96 s | 0 | 34.8 s 到达，3 次观察，净空 0.107 m |
-| Jev no-guard | 51 | 293 | 1097 | 2.81 s | 0 | 19.2 s 行人碰撞，专家一致率 90.7% |
+| 动态分层运行 | 动态峰值格 | 累计自动清除格 | 结束 mem_occ | TTC 刹停事件/步 | 确认观察 | 行人净空 | 说明 |
+|---|---|---|---|---|---|---|---|
+| 专家 +TTC 刹停 | 51 | 276 | 1097 | 2 / 30 | 4 | 0.156 m | 40.5 s 到达，0 碰撞 |
+| MLP +TTC 刹停 | 51 | 267 | 1097 | 2 / 30 | 4 | 0.179 m | 40.6 s 到达，0 碰撞 |
+| Jev +TTC 刹停 | 51 | 272 | 1097 | 2 / 30 | 4 | 0.157 m | 40.5 s 到达，专家一致率 98.9%，推理中位 359 ms |
+| 专家 no-TTC | 50 | 299 | 1097 | 0 / 0 | 2（普通右转观察） | 0.034 m | 35.1 s 到达，0 碰撞，近失 |
+| MLP no-TTC | 50 | 271 | 1097 | 0 / 0 | 2 | 0.025 m | 35.1 s 到达，0 碰撞，近失 |
+| Jev no-TTC | 50 | 299 | 1097 | 0 / 0 | 2 | 0.034 m | 35.1 s 到达，一致率 100%，341.5 ms |
+| 专家 no-guard | 50 | 284 | 1097 | 0 / 0 | 3 | 0.107 m | 34.8 s 到达，0 碰撞 |
+| MLP no-guard | 50 | 264 | 1097 | 0 / 0 | 2 | -0.045 m | 19.2 s 行人碰撞 |
+| Jev no-guard | 51 | 293 | 1097 | 0 / 0 | 2 | -0.060 m | 19.2 s 行人碰撞，一致率 90.7% |
 
-- **结论（好的一面）**：
-  1. **静态记忆按预期失效**：行人每次横穿都把当前可见表面永久写入 `occ`，最终占据 1258–1351 格，比纯房间 1097 格多出 160–255 格“残影墙”；带护栏 3 组全部被残影墙堵死并反复倒车直到 90 s 超时，no-guard 3 组在 17.6–17.7 s 直接撞上横穿行人（`pedestrian_collision`）。
-  2. **动态分层地图 + TTL/TTC 自动清除解决了残影问题**：动态组累计清除 264–299 个过期动态格，峰值动态占用 50–51 格，结束时 `dyn_cells_final=0`、`mem_occ=1097` 与纯静态房间完全一致；带护栏专家/MLP/Jev 全部 1/1 到达（35.1 s/80 决策，0 护栏修正、0 倒车、0 碰撞），Jev 与专家逐决策一致率 100%；专家 no-guard 也能靠动态记忆的导航势场/候选评估自行绕开（净空 0.107 m）。
-  3. **TTC 逻辑真正参与了保留/清除**：每个动态轨迹都计算相对自车 TTC，逼近目标按 TTC 延长保留，预测占用沿速度前推并在 TTL 到期后回滚；额外相位 2（seed 9102，行人 6.6 s 进入）出现 1 次 TTC<2 s 预警（min TTC 1.44 s），累计清除 90 格且结束无残影。
-- **诚实局限（还没做到真正“让行”）**：
-  1. 动态组带护栏虽到达，但 **行人最小净空仅 0.025–0.034 m**（近似擦身而过），不是安全礼让；相位 2（seed 9102）动态专家净空 -0.002 m（包络重叠但未触发 MuJoCo 接触），相位 3（seed 9103，x=2.0）净空 0.102 m。
-  2. **根因是感知几何而非地图**：玩具车 0.17 m/s、行人 0.55 m/s，若两者同时到达横穿点，行人相对自车的方位角恒定约 `atan(0.55/0.17)≈73°`，落在 Astra 水平 FOV 58.4°（±29.2°）之外；贴近时又进入 0.4 m 深度盲区。因此前视相机在冲突航向上根本看不到人，TTC 来不及触发，护栏/动态层也只能清掉旧格而无法“让人”。真实部署需要：行驶中主动左右/360° 观察或更宽 FOV、基于 TTC/预测轨迹的刹停让行规则、以及 RGB/YOLO 行人检测等语义感知补盲。
-  3. 动态 no-guard 的 MLP/Jev 仍会撞人：它们按当前帧/特征直接选向，不执行 0.5 m 护栏安全弧，也没有“遇人停车”语义；动态层只改变地图内容，不会替策略做安全否决。
-  4. 当前动态地图假定**初始 360° 扫描时房间静态**（扫描观测直接进 `static_occ`）：若开机扫描时有人站在房间里，会被误当静态；主场景让行人 2.8 s 后才进入以绕开这一限制，真实部署需改成多帧一致性/动静判别。
+- **结论（TTC 刹停规则带来的变化）**：
+  1. **静态记忆按预期失效**：带护栏专家/MLP/Jev 全部被残影墙堵到 90 s 超时（0/3，倒车 76–89 步，`mem_occ` 1280–1351 格 vs 纯房间 1097 格），no-guard 3 组均在 17.6–17.7 s 发生 `pedestrian_collision`。
+  2. **动态分层 + TTL/TTC 自动清除仍解决残影**：所有动态运行结束时 `dyn_cells_final=0`、`mem_occ=1097`=纯静态房间布局，动态峰值约 50–51 格、累计清除 264–299 格。
+  3. **TTC 刹停规则（带护栏组）把“擦身而过”变成真正的停车让行**：不刹停（`--no-ttc-brake`）时三组带护栏均 35.1 s 到达但行人最小净空只有 **0.025–0.034 m**；加上 TTC 刹停后三组均 1/1 到达，时间 40.5–40.6 s（多约 5.4–5.5 s），行人最小净空提升到 **0.156–0.179 m**（约 5 倍），每组触发 2 次 TTC 刹停（共 30 步 ≈ 3.0 s）并在释放前完成 4 次左右 60° 确认观察，0 碰撞/0 倒车/0 护栏修正；Jev 带护栏 40.5 s/88 决策，与专家一致率 98.9%，推理中位 359 ms。
+  4. **TTC 刹停与释放验证机制有效**：主场景行人反复横穿，若只在危险消失后立即起步，会把车放进“行人前方刚出视野又从盲区折返”的窗口（早期无验证版本在 24.1 s 撞人）；加入“0.6 s 短保持 + 左右 60° 观察 + 1.8 m 内无动态轨迹才释放、等待期间每 1 s 复扫”后，三组带护栏均安全到达，动态 no-guard 的 MLP/Jev 仍会撞人（19.2 s，TTC/护栏不开启）。
+  5. **补充单次横穿 + 停留场景（`room_ped_yield`, seed 9104：行人 0.45 m/s、5.6 s 进入、在 y=0 停留 8 s 后走完离场）**：同一专家策略，静态记忆 36.3 s 到达但净空仅 0.019 m；动态分层无 TTC 38.1 s / 净空 0.537 m；动态分层 + TTC 刹停 43.1 s / 净空 **0.994 m**（TTC 刹停 1 次/50 步、确认观察 5 次）。说明对单次横穿，TTC 刹停可把净空从厘米级提升到接近 1 m。
+- **诚实局限**：
+  1. TTC 刹停不是对所有相位都单调变好：额外相位 2（seed 9102，6.6 s 进入）带 TTC 专家在 18.3 s 撞到行人（净空 -0.001 m，仅 2 次/6 步刹停，释放验证 2 次），而不带 TTC 时 34.9 s 到达（净空 -0.002 m，包络几乎重叠）；相位 3（seed 9103，x=2.0）带 TTC 33.6 s / 净空 0.043 m，反而比不带 TTC 的 33.9 s / 0.102 m 更小。说明固定阈值/固定前视 FOV 下，若行人进入冲突航向太晚（相位 2 在车前盲区/侧向），TTC 可能来不及形成足够长的等待。
+  2. **根因仍是感知几何**：玩具车 0.17 m/s、行人 0.55 m/s 同时到达横穿点时，行人相对自车方位角约为 `atan(0.55/0.17)≈73°`，在 Astra 水平 FOV 58.4°（±29.2°）之外，贴近后又进入 0.4 m 深度盲区；TTC 刹停依赖动态轨迹已被观测到，前视相机看不到时再好的规则也无法触发。彻底解决需要：行驶中主动左右/360° 观察或更宽 FOV、接近路口/横穿区主动减速、以及 RGB/YOLO 行人检测等语义感知补盲。
+  3. 动态 no-guard 的 MLP/Jev 仍会撞人（19.2 s）；TTC 刹停与 0.5 m 护栏一样属于 `guard=True` 的低层安全层，动态层只提供地图/轨迹，不会替纯策略做安全否决；专家 no-guard 能靠动态导航势场/候选评估到达（34.8 s，净空 0.107 m），但并非通用保证。
+  4. 当前动态地图假定**初始 360° 扫描时房间静态**（扫描观测直接进 `static_occ`）：若开机扫描时有人站在房间里会被误当静态；主场景让行人 2.8 s 后才进入以绕开这一限制，真实部署需改成多帧一致性/动静判别。
+  5. TTC 参数（3.0 s 刹停阈值、0.95 m 近距、0.45/1.15 m 走廊、1.8 m 验证范围、1 s 复扫、0.9 s 追踪窗）目前是手工设定，只在 1 个主场景 + 3 个相位的仿真里验证，尚未做系统敏感性分析或实车验证。
 - **产物**：
-  - 视频/海报：`results/toycar_space/room_ped_dyn_jev_guard.mp4`（80 帧 @8 fps）/ `.png`、`room_ped_static_jev_guard.mp4`（121 帧）/ `.png`（俯视图含行人橙点、动态/静态记忆说明）；
-  - 结果 JSON：`results/toycar_space/room_ped_{static,dyn}_{expert,expert_noguard,mlp_guard,mlp_noguard,jev_guard,jev_noguard}.json`，
-    额外相位：`room_ped_phase2_dyn_expert.json`（seed 9102）、`room_ped_phase3_dyn_expert.json`（seed 9103）；
-  - 本地数据：`data/space/room_ped_cross.json`、`room_ped_phase2.json`、`room_ped_phase3.json`（`data/` 不上传；结果 JSON 内嵌 arena + 逐决策 trace，可复现分析）。
+  - 视频/海报（已按 TTC 刹停版本重渲染）：`results/toycar_space/room_ped_dyn_jev_guard.mp4`（88 帧 @8 fps）/ `.png`、`room_ped_static_jev_guard.mp4`（121 帧）/ `.png`（俯视图含行人橙点、动态/静态记忆说明）；
+  - 结果 JSON：`results/toycar_space/room_ped_{static,dyn}_{expert,expert_noguard,mlp_guard,mlp_noguard,jev_guard,jev_noguard}.json`（dyn 为 +TTC 刹停默认版），消融：`room_ped_dyn_notcc_{expert,mlp,jev}_guard.json`；
+    额外相位：`room_ped_phase2_dyn_{expert,notcc_expert}.json`（seed 9102）、`room_ped_phase3_dyn_{expert,notcc_expert}.json`（seed 9103）；单次横穿+停留：`room_ped_yield_{dyn_expert,dyn_notcc_expert,static_expert}.json`（seed 9104）；
+  - 本地数据：`data/space/room_ped_cross.json`、`room_ped_phase2.json`、`room_ped_phase3.json`、`room_ped_yield.json`（`data/` 不上传；结果 JSON 内嵌 arena + 逐决策 trace，可复现分析）。
 
 ## 模型链接（不随仓库上传，本地保存）
 
@@ -746,11 +765,12 @@ $env:USE_HUB_KERNELS='NO'; .venv\Scripts\python.exe toycar_space_jev.py --policy
 .venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 9002 --no-guard --tag space_city_anting_2700_b_jev_noguard --arena-file data/osm/anting_city_anting_2700_b.json --max-time 150 --frames
 .venv\Scripts\python.exe toycar_space_jev.py --policy mlp --mlp-weights results/toycar_space/space_policy_mlp_v3b.npz --seeds 9002 --no-guard --tag space_city_anting_2700_b_mlp_noguard --arena-file data/osm/anting_city_anting_2700_b.json --max-time 150
 
-# 无车道可通行空间第五阶段：房间行人横穿 + 动态分层地图（静态记忆基线 vs 动态 TTL/TTC 自动清除）
+# 无车道可通行空间第五阶段：房间行人横穿 + 动态分层地图 + TTC 刹停规则（静态/动态/无 TTC 消融对照）
 C:\Python314\python.exe toycar_space_dynamic.py --build --name room_ped_cross --seed 9101 --ped-x 2.55 --ped-speed 0.55 --ped-start 2.8 --ped-mode pingpong --out data/space/room_ped_cross.json
 C:\Python314\python.exe toycar_space_dynamic.py --build --name room_ped_phase2 --seed 9102 --ped-x 2.55 --ped-speed 0.55 --ped-start 6.6 --ped-mode pingpong --out data/space/room_ped_phase2.json
 C:\Python314\python.exe toycar_space_dynamic.py --build --name room_ped_phase3 --seed 9103 --ped-x 2.0 --ped-speed 0.55 --ped-start 2.8 --ped-mode pingpong --out data/space/room_ped_phase3.json
-# 主场景对照（静态记忆加 --no-dynamic-map；动态分层地图用场地默认 dynamic_map=True）
+C:\Python314\python.exe toycar_space_dynamic.py --build --name room_ped_yield --seed 9104 --ped-x 2.55 --ped-speed 0.45 --ped-start 5.6 --ped-mode once --pause-s 8.0 --pause-y 0.0 --out data/space/room_ped_yield.json
+# 主场景对照（静态记忆加 --no-dynamic-map；动态分层地图默认 dynamic_map=True，带护栏默认启用 TTC 刹停；加 --no-ttc-brake 做无 TTC 消融）
 .venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9101 --no-dynamic-map --tag room_ped_static_expert --arena-file data/space/room_ped_cross.json --max-time 90 --frames
 .venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9101 --no-dynamic-map --no-guard --tag room_ped_static_expert_noguard --arena-file data/space/room_ped_cross.json --max-time 90
 .venv\Scripts\python.exe toycar_space_jev.py --policy mlp --mlp-weights results/toycar_space/space_policy_mlp_v3b.npz --seeds 9101 --no-dynamic-map --tag room_ped_static_mlp_guard --arena-file data/space/room_ped_cross.json --max-time 90
@@ -763,9 +783,19 @@ $env:USE_HUB_KERNELS='NO'; .venv\Scripts\python.exe toycar_space_jev.py --policy
 .venv\Scripts\python.exe toycar_space_jev.py --policy mlp --mlp-weights results/toycar_space/space_policy_mlp_v3b.npz --seeds 9101 --no-guard --tag room_ped_dyn_mlp_noguard --arena-file data/space/room_ped_cross.json --max-time 90
 .venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 9101 --tag room_ped_dyn_jev_guard --arena-file data/space/room_ped_cross.json --max-time 90 --frames
 .venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 9101 --no-guard --tag room_ped_dyn_jev_noguard --arena-file data/space/room_ped_cross.json --max-time 90
-# 额外相位（动态专家）
+# 无 TTC 刹停消融（动态分层 + 原护栏）
+.venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9101 --no-ttc-brake --tag room_ped_dyn_notcc_expert_guard --arena-file data/space/room_ped_cross.json --max-time 90
+.venv\Scripts\python.exe toycar_space_jev.py --policy mlp --mlp-weights results/toycar_space/space_policy_mlp_v3b.npz --seeds 9101 --no-ttc-brake --tag room_ped_dyn_notcc_mlp_guard --arena-file data/space/room_ped_cross.json --max-time 90
+.venv\Scripts\python.exe toycar_space_jev.py --policy jev --checkpoint runs/space_jev_v3_astra/checkpoints/step-000045 --seeds 9101 --no-ttc-brake --tag room_ped_dyn_notcc_jev_guard --arena-file data/space/room_ped_cross.json --max-time 90
+# 额外相位（动态专家，带/不带 TTC 消融）
 .venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9102 --tag room_ped_phase2_dyn_expert --arena-file data/space/room_ped_phase2.json --max-time 90
+.venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9102 --no-ttc-brake --tag room_ped_phase2_dyn_notcc_expert --arena-file data/space/room_ped_phase2.json --max-time 90
 .venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9103 --tag room_ped_phase3_dyn_expert --arena-file data/space/room_ped_phase3.json --max-time 90
+.venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9103 --no-ttc-brake --tag room_ped_phase3_dyn_notcc_expert --arena-file data/space/room_ped_phase3.json --max-time 90
+# 单次横穿 + 停留让行场景（静态 / 动态无 TTC / 动态 +TTC）
+.venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9104 --no-dynamic-map --tag room_ped_yield_static_expert --arena-file data/space/room_ped_yield.json --max-time 90
+.venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9104 --no-ttc-brake --tag room_ped_yield_dyn_notcc_expert --arena-file data/space/room_ped_yield.json --max-time 90
+.venv\Scripts\python.exe toycar_space_jev.py --policy expert --seeds 9104 --tag room_ped_yield_dyn_expert --arena-file data/space/room_ped_yield.json --max-time 90
 .venv\Scripts\python.exe toycar_space_video.py --json results/toycar_space/room_ped_dyn_jev_guard.json --frames-dir results/toycar_space/_frames_room_ped_dyn_jev_guard_seed9101 --out results/toycar_space/room_ped_dyn_jev_guard.mp4 --fps 8 --poster results/toycar_space/room_ped_dyn_jev_guard.png
 .venv\Scripts\python.exe toycar_space_video.py --json results/toycar_space/room_ped_static_jev_guard.json --frames-dir results/toycar_space/_frames_room_ped_static_jev_guard_seed9101 --out results/toycar_space/room_ped_static_jev_guard.mp4 --fps 8 --poster results/toycar_space/room_ped_static_jev_guard.png
 ```
@@ -790,3 +820,4 @@ $env:USE_HUB_KERNELS='NO'; .venv\Scripts\python.exe toycar_space_jev.py --policy
 - `v14`：无车道可通行空间第四阶段——微缩安亭城市长路线：`toycar_space_city.py` 取安亭真实路线前 2700 m（1:160 → 16.81 m）+ 106 栋真实 OSM 建筑（OBB 缩放到临街后方）+ 临街立面/转角塔楼/封口/补缝塔楼 78 栋（合计 184 栋）+ 4 段封口墙 + 临街小障碍 13 个，生成 14.08×11.71 m 封闭街道（泄漏检查 0.08/0.12/0.15 m 下 far>1m=0、起点→终点可达）；空间记忆新增 `set_map_bounds` 动态扩图到 288×241（69,408 格）、城市场景静态建筑先验 `map_prior=True`、city 专用急弯沿记忆路径 0.45 m 前视回退（短场地行为与 20 场地历史结果保持）；主路线 seed 9001 **专家带护栏 1/1（134.4 s / 392 决策 / 最小净空 0.171 m）、MLP v3b 带护栏 1/1（146.2 s）/ no-guard 1/1（100.5 s，最小净空 0.100 m）、Jev v3 step45 带护栏 1/1（132.0 s / 390 决策 / 护栏 79 决策 209 步 / 一致率 90.0% / 净空 0.171 m）/ no-guard 1/1（99.9 s / 281 决策 / 0 护栏 / 一致率 90.4% / 最小净空 0.121 m，0 碰撞 0 出界 0 倒车），专家关闭地图先验 120 s 超时（倒车 100 步、离目标 10.84 m）**；留出障碍布局 B（seed 9002，186 栋建筑）：专家/Jev 带护栏卡在紧凑异侧双障碍护栏窄口（0/1），**no-guard MLP 107.7 s、Jev 101.8 s 均 1/1 到达**；演示 `space_city_anting_2700_jev_guard.mp4/.png` 与 `..._jev_noguard.mp4/.png`，俯视 `space_city_anting_2700_map.png`，结果 `space_city_anting_2700_{expert,expert_noprior,mlp_guard,mlp_noguard,jev_guard,jev_noguard}.json`、`space_city_anting_2700_b_{expert,jev_guard,jev_noguard,mlp_noguard}.json`
 - `v14.1`：云台控制修复 + 窄口护栏降级档修复：`toycar_space_env.pan_cmd_toward` 改纯比例速度指令（`min_cmd=0`、`deadband=0.006 rad`）消除 ±2–3° 回中极限环，相邻视频帧水平抖动 `mean|dx| 11.2→4.0 px`、方向翻转率 `97%→8%`；`toycar_space_agent._guard_steer` 0.15 m 降级档改取安全转向区间中部，解决相机变稳后主路线窄口倒车死锁；刷新主路线/布局 B 全部结果与视频（主路线：专家 135.5 s / 394 决策，MLP v3b 带护栏 142.9 s / no-guard 100.6 s，Jev 带护栏 131.1 s / 393 决策 / 护栏 76 决策 196 步 / 一致率 91.1% / 净空 0.171 m、no-guard 96.3 s / 283 决策 / 一致率 84.8% / 净空 0.121 m，专家无先验 120 s 超时 101 决策 / 倒车 124 步 / 离目标 11.58 m；布局 B：no-guard MLP 109.4 s、Jev 103.6 s 到达，带护栏仍卡紧凑异侧双障碍；短场地专家复测 19/20，仅 seed19 80 s 超时，与 v13 基准一致）
 - `v15`：无车道可通行空间第五阶段——房间行人横穿 + 动态分层地图（TTL/TTC 自动清除）：新增 `toycar_space_dynamic.py`（5.8×3.4 m 房间 + 静态墙/家具先验 + mocap 行人对穿 pingpong/once，`--no-dynamic-map` 静态记忆基线），`SpaceEnv` 增加行人运动学/接触判定（`pedestrian_collision`）与最小净空 `ped_min_clearance_m`；`WorldMemory(dynamic=True)` 增加静态层 `static_occ` + 动态层 `dyn`：非静态观测连通聚类成轨迹（平滑速度、相对自车 TTC），动态格 TTL=0.9 s、逼近目标按 `max(ttl, min(ttc, 1.2 s))` 延长保留、TTC 过期/远离按 TTL 自动清除，并沿速度前推 0.55 s 预测占用，`occ=static|dyn` 直接供规划/护栏/特征使用；状态文本追加动态目标/TTC，结果记录 `dyn_peak_cells / dyn_cleared_cells / dyn_cells_final / dyn_min_ttc / dyn_ttc_alerts`。主场景（seed 9101）完整对照：静态记忆带护栏专家/MLP/Jev 全部 90 s 超时（0/3，残影墙 1280–1351 格 vs 纯房间 1097 格），no-guard 全部 17.6–17.7 s 行人碰撞；动态分层带护栏 3 组全部 1/1 到达（35.1 s/80 决策，0 碰撞，清除 271–299 格，结束 `dyn_cells_final=0`、`mem_occ=1097`，Jev 一致率 100% / 381 ms），但 `ped_min_clearance` 仅 0.025–0.034 m（近失，不是礼让），动态 no-guard 的 MLP/Jev 仍碰撞（19.2 s），仅专家 no-guard 1/1（34.8 s，0.107 m）；额外相位 2（seed 9102）动态专家 34.9 s 到达但净空 -0.002 m（TTC 预警 1 次，min TTC 1.44 s），相位 3（seed 9103）33.9 s / 净空 0.102 m；诚实局限：前视 58.4° FOV + 0.4 m 盲区下 0.55 m/s 横穿行人在冲突航向呈约 73° 侧向不可见，下一步需主动侧向/360° 观察 + TTC 刹停让行；演示 `room_ped_dyn_jev_guard.mp4/.png`、`room_ped_static_jev_guard.mp4/.png`，结果 `room_ped_{static,dyn}_{expert,expert_noguard,mlp_guard,mlp_noguard,jev_guard,jev_noguard}.json`、`room_ped_phase{2,3}_dyn_expert.json`
+- `v15.1`：动态场景 TTC 刹停规则（`toycar_space_agent.py`）：`dynamic_map + guard` 下每 0.1 s 重算动态轨迹相对自车 TTC，`TTC≤3.0 s` / 目标速度前推 0–0.9 s 进入车前 1.15 m×±0.45 m 走廊 / 动态目标 ≤0.95 m 位于前方即刹停；危险消失先保持 0.6 s 再停稳左右 60° 观察，1.8 m 内无动态轨迹才释放（等待期每 1 s 复扫，避免行人出前视视野后从盲区折返）；让行不计入卡死超时；`--no-ttc-brake` 开关做消融；结果记录 `ttc_brake_events/ttc_brake_steps/ttc_verify_looks`，trace 记录 `ttc_brake_delta`。主场景 seed 9101 重跑对照：静态记忆带护栏 0/3 超时 + no-guard 0/3 撞人不变；动态分层 + TTL/TTC 清除组结束 `mem_occ=1097`、`dyn_cells_final=0`；带护栏不带 TTC（`--no-ttc-brake`）专家/MLP/Jev 均 35.1 s 到达但净空仅 0.034/0.025/0.034 m；**+TTC 刹停默认版专家/MLP/Jev 均 1/1 到达（40.5/40.6/40.5 s、88 决策、0 碰撞 0 倒车，净空提升至 0.156/0.179/0.157 m，每组 2 次/30 步刹停 + 4 次确认观察；Jev 一致率 98.9%、中位 359 ms）**；动态 no-guard 专家 34.8 s 到达（0.107 m）、MLP/Jev 19.2 s 撞人；单次横穿+停留场景 `room_ped_yield`（seed 9104）：静态 36.3 s/0.019 m、动态无 TTC 38.1 s/0.537 m、动态 +TTC 43.1 s/**0.994 m**（1 次/50 步刹停、5 次确认观察）；诚实局限：相位 2（seed 9102）带 TTC 18.3 s 撞人（-0.001 m，刹停太晚），相位 3 带 TTC 0.043 m 小于无 TTC 0.102 m，前视 FOV 58.4° + 0.4 m 盲区下仍需主动侧向/360° 观察或语义补盲；视频重渲染 `room_ped_dyn_jev_guard.mp4`（88 帧）/ `room_ped_static_jev_guard.mp4`（121 帧），新增 `room_ped_dyn_notcc_*`、`room_ped_phase{2,3}_dyn_notcc_expert`、`room_ped_yield_*` 结果

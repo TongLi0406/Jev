@@ -34,7 +34,8 @@ PED_RGBA = [
 
 def build_room_arena(name="room_ped_cross", seed=9101, ped_x=2.55, ped_speed=0.55,
                      ped_start=2.8, ped_y=1.30, ped_mode="pingpong", fields=None,
-                     n_peds=1, furniture=True):
+                     n_peds=1, furniture=True, ped_pause_s=0.0, ped_pause_y=0.0,
+                     exit_after=True):
     """生成房间行人横穿场地；fields 可覆盖默认字段（用于做多相位对照）。"""
     walls = [
         dict(kind="box", x=PLAY_X[0] - 0.04, y=0.0, half=(0.04, 1.78, 0.17),
@@ -66,6 +67,8 @@ def build_room_arena(name="room_ped_cross", seed=9101, ped_x=2.55, ped_speed=0.5
             speed=float(ped_speed), start_time=float(ped_start) + (0.0 if k == 0 else 3.2),
             mode=str(ped_mode), radius=0.085, torso_z=(0.10, 0.55),
             head_z=0.63, head_r=0.060, hidden_y=2.55,
+            pause_s=float(ped_pause_s), pause_y=float(ped_pause_y),
+            exit_after=bool(exit_after),
             rgba=PED_RGBA[k % len(PED_RGBA)],
         ))
 
@@ -118,6 +121,9 @@ def main():
     ap.add_argument("--ped-y", type=float, default=1.30)
     ap.add_argument("--ped-mode", choices=["pingpong", "once"], default="pingpong")
     ap.add_argument("--n-peds", type=int, default=1)
+    ap.add_argument("--pause-s", type=float, default=0.0, help="once 模式在 pause-y 停留秒数")
+    ap.add_argument("--pause-y", type=float, default=0.0)
+    ap.add_argument("--no-exit-after", action="store_true", help="once 模式走完后停在终点不消失")
     ap.add_argument("--no-furniture", action="store_true")
     ap.add_argument("--out", default="data/space/room_ped_cross.json")
     args = ap.parse_args()
@@ -126,6 +132,8 @@ def main():
             name=args.name, seed=args.seed, ped_x=args.ped_x, ped_speed=args.ped_speed,
             ped_start=args.ped_start, ped_y=args.ped_y, ped_mode=args.ped_mode,
             n_peds=args.n_peds, furniture=not args.no_furniture,
+            ped_pause_s=args.pause_s, ped_pause_y=args.pause_y,
+            exit_after=not args.no_exit_after,
         )
         p = save_arena(arena, args.out)
         print("saved", p, "peds", len(arena["pedestrians"]), "obstacles", len(arena["obstacles"]))

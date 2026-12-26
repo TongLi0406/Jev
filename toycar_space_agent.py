@@ -26,6 +26,15 @@ from toycar_space_choices import OPTION_KEYS, OPTION_TARGETS, bin_steer
 NOISE_SIGMA = 0.004
 DECISION_STEPS = 3          # 每个高层选项执行 3 个 0.1 s 低层控制步
 DOCK_DIST = 0.75            # 进入该距离后交给低层视觉伺服归位
+# 动态场景 TTC 刹停规则（仅 dynamic_map + guard）：预测命中自车前方走廊或 TTC 过短即停车让行
+TTC_BRAKE_S = 3.0           # 相对自车 TTC ≤ 该值（s）则刹停
+TTC_BRAKE_NEAR_M = 0.95     # 动态目标贴近该距离（m）且在前方/侧前方也刹停
+TTC_BRAKE_HORIZON_S = 0.9   # 沿目标速度前推检查自车走廊的时长（s）
+TTC_BRAKE_HOLD_S = 0.6      # 危险消失后的短保持，避免点刹/立即起步抖动
+TTC_BRAKE_LAT_M = 0.45      # 前方走廊半宽（车体半宽 + 余量）
+TTC_BRAKE_FWD_M = 1.15      # 前方走廊长度
+TTC_VERIFY_CLEAR_M = 1.8    # 刹停释放前需左右观察确认该范围内无动态目标
+TTC_VERIFY_COOLDOWN_S = 1.0 # 等待期间每 1 s 重新左右观察一次
 SECTORS = [
     (0, "正前"), (45, "左前"), (90, "正左"), (135, "左后"),
     (180, "正后"), (-135, "右后"), (-90, "正右"), (-45, "右前"),
@@ -51,13 +60,14 @@ class SpaceSession:
 
     def __init__(self, seed, max_time=80.0, guard=True, noise_sigma=NOISE_SIGMA,
                  look_around=True, seed_rng=None, arena=None, map_prior=None,
-                 dynamic_map=None):
+                 dynamic_map=None, ttc_brake=True):
         self.arena = arena if arena is not None else sample_arena(int(seed))
         self.seed = int(self.arena.get("seed", seed))
         self.map_prior = (bool(self.arena.get("map_prior", False))
                           if map_prior is None else bool(map_prior))
         self.dynamic_map = (bool(self.arena.get("dynamic_map", False))
                             if dynamic_map is None else bool(dynamic_map))
+        self.ttc_brake_enabled = bool(ttc_brake)
         self.max_time = float(max_time)
         self.guard = bool(guard)
         self.noise_sigma = float(noise_sigma)
@@ -98,6 +108,13 @@ class SpaceSession:
         self.n_looks = 0
         self.n_reverse_steps = 0
         self.guard_overrides = 0
+        self.ttc_brake_events = 0
+        self.ttc_brake_steps = 0
+        self.ttc_brake_active = False
+        self.ttc_hold_until = -1.0
+        self.ttc_verify_pending = False
+        self.ttc_verify_cooldown_until = -1.0
+        self.ttc_verify_looks = 0
         self.docking_steps = 0
         self.docking = False
         self.fresh_memory = True
@@ -192,6 +209,76 @@ class SpaceSession:
         unk_vals, _ = sample_world(unknown, wxs, wys, default=False)
         return True, clr, float(unk_vals.mean())
 
+    def _dynamic_clear_around(self, x, y):
+        """刹停释放前的安全确认：1.8 m 内是否还有近期观测到的动态轨迹。"""
+        now = self.env.time
+        for tr in self.mem.tracks:
+            if now - float(tr.get("last_seen", -99.0)) > 0.75:
+                continue
+            if math.hypot(float(tr["x"]) - x, float(tr["y"]) - y) <= TTC_VERIFY_CLEAR_M:
+                return False
+        return True
+
+    def _ttc_brake_needed(self, x, y, yaw, now):
+        """动态场景 TTC 刹停规则（仅 dynamic_map + guard 生效）。
+
+        对记忆里的动态轨迹（0.9 s 内观测到）计算：
+        1) 相对自车 TTC：closing = -(r·(v_obj-v_ego))/|r|，TTC=(|r|-R车-R物)/closing；
+           TTC ≤ TTC_BRAKE_S 即视为危险；
+        2) 沿目标速度前推 0~0.9 s，若进入自车前方走廊（长 1.15 m、半宽 0.45 m）也危险
+           （覆盖横穿/静止人这类 TTC 不稳的情况）；
+        3) 动态目标贴近 ≤0.95 m 且位于前方/侧前方也危险。
+        危险出现后输出停车指令，并在危险消失后保持 TTC_BRAKE_HOLD_S 再释放。
+        """
+        if not (self.dynamic_map and self.guard and self.ttc_brake_enabled
+                and getattr(self.mem, "dynamic_enabled", False)):
+            return False, None
+        tracks = [t for t in self.mem.tracks
+                  if now - float(t.get("last_seen", -99.0)) <= 0.9]
+        if not tracks:
+            return False, None
+        c, s = math.cos(yaw), math.sin(yaw)
+        v_ego = max(float(self.env.v_fwd), 0.0)
+        evx, evy = v_ego * c, v_ego * s
+        hazard = False
+        info = None
+        for tr in tracks:
+            dx = float(tr["x"]) - x
+            dy = float(tr["y"]) - y
+            dist = math.hypot(dx, dy)
+            if dist > 2.2:
+                continue
+            fwd = c * dx + s * dy
+            left = -s * dx + c * dy
+            vx, vy = float(tr["vx"]), float(tr["vy"])
+            rvx, rvy = vx - evx, vy - evy
+            closing = -(dx * rvx + dy * rvy) / max(dist, 1e-4)
+            clr = max(0.0, dist - 0.12 - float(tr.get("radius", 0.10)))
+            ttc = (clr / closing) if closing > 0.02 else None
+            h = bool(ttc is not None and ttc <= TTC_BRAKE_S)
+            if not h:
+                for dt in (0.0, 0.3, 0.6, 0.9):
+                    fx = dx + vx * dt
+                    fy = dy + vy * dt
+                    pf = c * fx + s * fy
+                    pl = -s * fx + c * fy
+                    if -0.10 <= pf <= TTC_BRAKE_FWD_M and abs(pl) <= TTC_BRAKE_LAT_M:
+                        h = True
+                        break
+            if (not h and dist <= TTC_BRAKE_NEAR_M and fwd >= -0.15
+                    and abs(left) <= 0.65):
+                h = True
+            if h:
+                hazard = True
+                cand = {"dist": round(dist, 2), "fwd": round(fwd, 2),
+                        "left": round(left, 2), "ttc": (None if ttc is None else round(ttc, 2))}
+                if info is None or dist < info["dist"]:
+                    info = cand
+        if hazard:
+            self.ttc_hold_until = max(self.ttc_hold_until, now + TTC_BRAKE_HOLD_S)
+        brake = bool(hazard or (now < self.ttc_hold_until))
+        return brake, info
+
     def _guard_steer(self, s_ref):
         """在记忆地图上校验 0.50 m 前瞻弧；被挡时选安全转向，返回字典或 None。
 
@@ -273,6 +360,10 @@ class SpaceSession:
         self.peak_current = max(self.peak_current, float(info.get("peak_current_A", 0.0)))
         if self.end_reason is not None:
             return True
+        if self.ttc_brake_active:
+            # 停车让行期间不计入“原地卡死”超时，由 max_time 兜底
+            self.last_progress_t = self.env.time
+            return False
         moved = math.hypot(self.env.x - self.last_x, self.env.y - self.last_y)
         if moved > 0.30:
             self._reset_progress()
@@ -681,12 +772,17 @@ class SpaceSession:
         goal_dist, _, _ = self.goal_relative()
 
         # 右转前先看左 60° 再看右 60° 再回正（连续两次选择右转选项才触发）
+        dyn_recent = (self.dynamic_map and self.guard and self.ttc_brake_enabled
+                      and getattr(self.mem, "dynamic_enabled", False)
+                      and any(self.env.time - float(t.get("last_seen", -99.0)) <= 1.5
+                              for t in self.mem.tracks))
         if choice in ("right", "hard_right"):
-            self.right_streak += 1
+            self.right_streak = 0 if dyn_recent else self.right_streak + 1
         else:
             self.right_streak = 0
             self.right_armed = True
         if (self.look_around and self.right_armed and self.right_streak >= 2
+                and not dyn_recent
                 and goal_dist > DOCK_DIST + 0.2
                 and self.env.time > self.scan_time_s + 3.0
                 and self.env.time > self.look_cooldown_until):
@@ -697,6 +793,38 @@ class SpaceSession:
             self.look_cooldown_until = self.env.time + 3.5
             self.n_looks += 1
             self._reset_progress()
+
+        # TTC 刹停后的释放验证：危险消失不立刻起步，先停稳并左右 60° 观察确认附近无动态目标；
+        # 确认前持续停车（过程中每 1 s 复扫一次），避免行人刚离开前视视野就从盲区折返撞上。
+        if self.ttc_verify_pending:
+            if self.env.time >= self.ttc_verify_cooldown_until:
+                self._settle_stop()
+                self._look_sequence([1.05, -1.05, 0.0])
+                self.n_looks += 1
+                self.ttc_verify_looks += 1
+                self.ttc_verify_cooldown_until = self.env.time + TTC_VERIFY_COOLDOWN_S
+                self._reset_progress()
+                if self._dynamic_clear_around(self.env.x, self.env.y):
+                    self.ttc_verify_pending = False
+                    self.ttc_hold_until = -1.0
+                    self.ttc_brake_active = False
+            if self.ttc_verify_pending:
+                for _ in range(DECISION_STEPS):
+                    if self.terminal():
+                        break
+                    throttle = self._forward_throttle(0.0)
+                    _st, info = self.env.step(0.0, throttle, pan=self.env.pan_cmd_toward(0.0))
+                    self._last_info = info
+                    self.prev_s = 0.0
+                    self.prev_dir = 1
+                    self.ttc_brake_active = True
+                    self.ttc_brake_steps += 1
+                    self.n_steps += 1
+                    self._fresh_after_step()
+                    if self._handle_terminal(info):
+                        break
+                self._reset_progress()
+                return self.result()
 
         # 选项 -> 世界目标点（0.3 s 内纯追踪平滑收敛；急弯时沿记忆路径前视点绕弯）
         self._ensure_memory()
@@ -712,6 +840,27 @@ class SpaceSession:
             gl = -math.sin(yaw) * dx + math.cos(yaw) * dy
             bearing = math.atan2(gl, gf)
             s_ref = float(np.clip(2.0 * bearing, -1.0, 1.0))
+            # 动态场景新增：TTC 刹停让行（优先级高于选向/护栏；危险消失后短保持再释放）
+            ttc_brake, _ttc_info = self._ttc_brake_needed(x, y, yaw, self.env.time)
+            if ttc_brake:
+                if not self.ttc_brake_active:
+                    self.ttc_brake_events += 1
+                self.ttc_brake_active = True
+                self.ttc_verify_pending = True
+                self.ttc_brake_steps += 1
+                self.prev_s = 0.0
+                self.prev_dir = 1
+                throttle = self._forward_throttle(0.0)
+                pan_cmd = self.env.pan_cmd_toward(0.0)
+                _st, info = self.env.step(0.0, throttle, pan=pan_cmd)
+                self._last_info = info
+                steps_done += 1
+                self.n_steps += 1
+                self._fresh_after_step()
+                if self._handle_terminal(info):
+                    break
+                continue
+            self.ttc_brake_active = False
             if self.guard:
                 info = self._guard_steer(s_ref)
                 if info is None:
@@ -781,6 +930,10 @@ class SpaceSession:
             "look_around_events": int(self.n_looks),
             "reverse_steps": int(self.n_reverse_steps),
             "guard_overrides": int(self.guard_overrides),
+            "ttc_brake_enabled": bool(self.ttc_brake_enabled),
+            "ttc_brake_events": int(self.ttc_brake_events),
+            "ttc_brake_steps": int(self.ttc_brake_steps),
+            "ttc_verify_looks": int(self.ttc_verify_looks),
             "docking_steps": int(self.docking_steps),
             "n_steps": int(self.n_steps),
             "peak_current_A": round(float(self.peak_current), 3),

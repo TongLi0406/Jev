@@ -20,6 +20,8 @@
   "total_guard_override_events": 0,
   "total_ped_contacts": 0,
   "min_ped_clearance_m": 0.107,
+  "total_ttc_brake_events": 0,
+  "total_ttc_brake_steps": 0,
   "dynamic_map": true,
   "expert_agreed": 71,
   "expert_compared": 71,
@@ -39,6 +41,10 @@
       "look_around_events": 3,
       "reverse_steps": 0,
       "guard_overrides": 0,
+      "ttc_brake_enabled": true,
+      "ttc_brake_events": 0,
+      "ttc_brake_steps": 0,
+      "ttc_verify_looks": 0,
       "docking_steps": 49,
       "n_steps": 262,
       "peak_current_A": 0.731,
@@ -79,7 +85,7 @@
       "reverse_events": 0,
       "guard_override_events": 0,
       "latency_ms_median": null,
-      "elapsed_s": 18.2,
+      "elapsed_s": 13.2,
       "frames": 1,
       "map_prior": true,
       "arena": {
@@ -281,6 +287,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 2.3,
           "peds": [
             {
@@ -320,6 +327,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 2.6,
           "peds": [
             {
@@ -359,6 +367,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 2.9,
           "peds": [
             {
@@ -398,6 +407,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 3.2,
           "peds": [
             {
@@ -437,6 +447,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 3.5,
           "peds": [
             {
@@ -486,6 +497,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 3.8,
           "peds": [
             {
@@ -535,6 +547,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 4.1,
           "peds": [
             {
@@ -584,6 +597,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 4.4,
           "peds": [
             {
@@ -633,6 +647,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 4.7,
           "peds": [
             {
@@ -682,6 +697,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 5.0,
           "peds": [
             {
@@ -731,6 +747,7 @@
           "look_delta": 1,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 7.5,
           "peds": [
             {
@@ -780,6 +797,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 7.8,
           "peds": [
             {
@@ -829,6 +847,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 8.1,
           "peds": [
             {
@@ -878,6 +897,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 8.4,
           "peds": [
             {
@@ -927,6 +947,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 8.7,
           "peds": [
             {
@@ -976,6 +997,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 9.0,
           "peds": [
             {
@@ -1025,6 +1047,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 9.3,
           "peds": [
             {
@@ -1074,6 +1097,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 9.6,
           "peds": [
             {
@@ -1123,6 +1147,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 9.9,
           "peds": [
             {
@@ -1172,6 +1197,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 10.2,
           "peds": [
             {
@@ -1221,6 +1247,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 10.5,
           "peds": [
             {
@@ -1270,6 +1297,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 10.8,
           "peds": [
             {
@@ -1319,6 +1347,7 @@
           "look_delta": 1,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 13.3,
           "peds": [
             {
@@ -1368,6 +1397,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 13.6,
           "peds": [
             {
@@ -1417,6 +1447,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 13.9,
           "peds": [
             {
@@ -1466,6 +1497,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 14.2,
           "peds": [
             {
@@ -1515,6 +1547,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 14.5,
           "peds": [
             {
@@ -1564,6 +1597,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 14.8,
           "peds": [
             {
@@ -1613,6 +1647,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 15.1,
           "peds": [
             {
@@ -1662,6 +1697,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 15.4,
           "peds": [
             {
@@ -1711,6 +1747,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 15.7,
           "peds": [
             {
@@ -1760,6 +1797,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 16.0,
           "peds": [
             {
@@ -1809,6 +1847,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 16.3,
           "peds": [
             {
@@ -1848,6 +1887,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 16.6,
           "peds": [
             {
@@ -1887,6 +1927,7 @@
           "look_delta": 1,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 19.1,
           "peds": [
             {
@@ -1926,6 +1967,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 19.4,
           "peds": [
             {
@@ -1965,6 +2007,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 19.7,
           "peds": [
             {
@@ -2004,6 +2047,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 20.0,
           "peds": [
             {
@@ -2043,6 +2087,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 20.3,
           "peds": [
             {
@@ -2082,6 +2127,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 20.6,
           "peds": [
             {
@@ -2121,6 +2167,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 20.9,
           "peds": [
             {
@@ -2160,6 +2207,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 21.2,
           "peds": [
             {
@@ -2199,6 +2247,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 21.5,
           "peds": [
             {
@@ -2238,6 +2287,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 21.8,
           "peds": [
             {
@@ -2277,6 +2327,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 22.1,
           "peds": [
             {
@@ -2316,6 +2367,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 22.4,
           "peds": [
             {
@@ -2355,6 +2407,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 22.7,
           "peds": [
             {
@@ -2394,6 +2447,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 23.0,
           "peds": [
             {
@@ -2433,6 +2487,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 23.3,
           "peds": [
             {
@@ -2472,6 +2527,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 23.6,
           "peds": [
             {
@@ -2511,6 +2567,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 23.9,
           "peds": [
             {
@@ -2550,6 +2607,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 24.2,
           "peds": [
             {
@@ -2589,6 +2647,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 24.5,
           "peds": [
             {
@@ -2628,6 +2687,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 24.8,
           "peds": [
             {
@@ -2667,6 +2727,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 25.1,
           "peds": [
             {
@@ -2706,6 +2767,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 25.4,
           "peds": [
             {
@@ -2745,6 +2807,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 25.7,
           "peds": [
             {
@@ -2784,6 +2847,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 26.0,
           "peds": [
             {
@@ -2823,6 +2887,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 26.3,
           "peds": [
             {
@@ -2862,6 +2927,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 26.6,
           "peds": [
             {
@@ -2901,6 +2967,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 26.9,
           "peds": [
             {
@@ -2940,6 +3007,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 27.2,
           "peds": [
             {
@@ -2979,6 +3047,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 27.5,
           "peds": [
             {
@@ -3018,6 +3087,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 27.8,
           "peds": [
             {
@@ -3057,6 +3127,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 28.1,
           "peds": [
             {
@@ -3096,6 +3167,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 28.4,
           "peds": [
             {
@@ -3135,6 +3207,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 28.7,
           "peds": [
             {
@@ -3174,6 +3247,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 29.0,
           "peds": [
             {
@@ -3213,6 +3287,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 29.3,
           "peds": [
             {
@@ -3252,6 +3327,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 0,
+          "ttc_brake_delta": 0,
           "t_after": 29.6,
           "peds": [
             {
@@ -3291,6 +3367,7 @@
           "look_delta": 0,
           "reverse_delta": 0,
           "dock_delta": 49,
+          "ttc_brake_delta": 0,
           "t_after": 34.8,
           "peds": [
             {
@@ -3317,5 +3394,5 @@
       ]
     }
   ],
-  "elapsed_s": 19.6
+  "elapsed_s": 14.3
 }

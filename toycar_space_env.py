@@ -377,18 +377,36 @@ class SpaceEnv:
         start = float(spec.get("start_time", 0.0))
         x = float(spec.get("x", 0.0))
         y0, y1 = float(spec["y_start"]), float(spec["y_end"])
+        hidden_y = float(spec.get("hidden_y", max(y0, y1) + 1.2))
         if t < start:
-            hidden_y = float(spec.get("hidden_y", max(y0, y1) + 1.2))
             return x, hidden_y, 0.0
         v = float(spec.get("speed", 0.55))
         span = abs(y1 - y0)
         if span < 1e-6:
             return x, y0, 0.0
-        s = (float(t) - start) * v
         if spec.get("mode", "pingpong") == "once":
-            u = min(s, span)
-            vy = (y1 - y0) / span * v if s < span else 0.0
-            return x, y0 + (y1 - y0) * (u / span), vy
+            # 单次横穿：可选在 pause_y 停留 pause_s（行人犹豫/观察），走完后从下方离场
+            sgn = 1.0 if y1 >= y0 else -1.0
+            pause_s = float(spec.get("pause_s", 0.0))
+            pause_y = float(spec.get("pause_y", 0.0))
+            use_pause = pause_s > 0.0 and min(y0, y1) <= pause_y <= max(y0, y1)
+            el = float(t) - start
+            if use_pause:
+                t1 = abs(pause_y - y0) / v
+                t2 = pause_s
+                t3 = abs(y1 - pause_y) / v
+                if el < t1:
+                    return x, y0 + sgn * v * el, sgn * v
+                if el < t1 + t2:
+                    return x, pause_y, 0.0
+                if el < t1 + t2 + t3:
+                    return x, pause_y + sgn * v * (el - t1 - t2), sgn * v
+            elif el * v < span:
+                return x, y0 + sgn * v * el, sgn * v
+            if spec.get("exit_after", True):
+                return x, -abs(hidden_y), 0.0
+            return x, y1, 0.0
+        s = (float(t) - start) * v
         period = 2.0 * span
         u = s % period
         if u <= span:
@@ -403,9 +421,11 @@ class SpaceEnv:
             if ent["mocap"] >= 0:
                 self.d.mocap_pos[ent["mocap"], :] = (x, y, 0.0)
                 self.d.mocap_quat[ent["mocap"], :] = (1.0, 0.0, 0.0, 0.0)
+            inside = abs(float(y)) <= 1.55
             self.ped_now.append({
                 "id": ent["id"], "x": float(x), "y": float(y), "vx": 0.0,
-                "vy": float(vy), "active": bool(float(t) >= float(spec.get("start_time", 0.0))),
+                "vy": float(vy),
+                "active": bool(float(t) >= float(spec.get("start_time", 0.0)) and inside),
                 "radius": float(spec.get("radius", 0.085)),
             })
 
