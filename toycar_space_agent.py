@@ -186,7 +186,11 @@ class SpaceSession:
         return True, clr, float(unk_vals.mean())
 
     def _guard_steer(self, s_ref):
-        """在记忆地图上校验 0.50 m 前瞻弧；被挡时选最近安全转向，返回字典或 None。"""
+        """在记忆地图上校验 0.50 m 前瞻弧；被挡时选安全转向，返回字典或 None。
+
+        正常半径档（0.18 m）仍取最近安全转向；降级档（0.15 m）取安全转向区间的中部，
+        避免在窄街道里贴着禁区边界打方向、下一步所有弧都被判死而原地倒车死锁。
+        """
         x, y, yaw = self.env.x, self.env.y, self.env.yaw
         occ = self.mem.occ
         unknown = ~self.mem.known()
@@ -199,13 +203,23 @@ class SpaceSession:
                     "clr_field": clr_field, "unknown": unknown}
         for rnd, rad in enumerate((SAFE_RADIUS, 0.15)):
             blk = block if rnd == 0 else dilate_world(occ, rad)
+            safe = []
             for cand in sorted(CAND_STEERS, key=lambda a: abs(a - s_ref)):
                 ok2, clr2, unk2 = self._check_arc(x, y, yaw, cand, 1, 0.50,
                                                   blk, clr_field, unknown)
-                if ok2:
+                if not ok2:
+                    continue
+                if rnd == 0:
                     return {"ok": True, "steer": float(cand), "clr": clr2, "unk": unk2,
                             "round": rnd, "override": True, "block": blk,
                             "clr_field": clr_field, "unknown": unknown}
+                safe.append((cand, clr2, unk2))
+            if safe:
+                mid = 0.5 * (safe[0][0] + safe[-1][0])
+                cand, clr2, unk2 = min(safe, key=lambda t: (abs(t[0] - mid), -t[1]))
+                return {"ok": True, "steer": float(cand), "clr": clr2, "unk": unk2,
+                        "round": rnd, "override": True, "block": blk,
+                        "clr_field": clr_field, "unknown": unknown}
         return None
 
     def _speed_for_steer(self, steer, info, s_ref):

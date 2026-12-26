@@ -497,10 +497,16 @@ class SpaceEnv:
         return pos, rot, float(self.m.cam_fovy[cid])
 
     # ---------- pan / active vision ----------
-    def pan_cmd_toward(self, target_rel, gain=1.8, min_cmd=0.25):
-        """朝向目标相对角（rad，wrap 到 [-pi,pi]）的云台速度指令。"""
+    def pan_cmd_toward(self, target_rel, gain=1.8, min_cmd=0.0, deadband=0.006):
+        """朝向目标相对角（rad，wrap 到 [-pi,pi]）的云台速度指令。
+
+        原实现 min_cmd=0.25（0.8 rad/s，0.1 s 控制步至少转 4.6°）配 0.02 rad 死区，
+        回中时必然过冲反向，形成 ±2–3° 极限环（镜头持续左右晃）。
+        改为纯比例速度指令（无最小速度）+ 0.006 rad（约 0.34°）死区：
+        步进量随误差缩小，进入死区后断电靠关节摩擦保持，不再反复反打。
+        """
         err = wrap_pi(float(target_rel) - self.pan)
-        if abs(err) < 0.02:
+        if abs(err) < deadband:
             return 0.0
         mag = min(1.0, max(float(min_cmd), float(gain) * abs(err)))
         return math.copysign(mag, err)
