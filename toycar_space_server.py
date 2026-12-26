@@ -27,6 +27,7 @@ def public_state(ds):
         "v": ds["v"], "t": ds["t"], "goal_dist": ds["goal_dist"],
         "goal_bearing_deg": ds["goal_bearing_deg"], "goal_label": ds["goal_label"],
         "n_looks": ds["n_looks"], "pan": ds["pan"], "docking": ds["docking"],
+        "peds": ds.get("peds", []), "dynamic": ds.get("dynamic"),
     }
 
 
@@ -56,6 +57,7 @@ def main():
                         noise_sigma=float(req.get("noise_sigma", 0.004)),
                         arena=arena,
                         map_prior=req.get("map_prior"),
+                        dynamic_map=req.get("dynamic_map"),
                     )
                     ds = session.decision_state()
                     frame = req.get("frame")
@@ -69,12 +71,15 @@ def main():
                         "expert_meta": ds["expert_meta"],
                         "scan_time_s": session.scan_time_s,
                         "map_prior": bool(session.map_prior),
+                        "dynamic_map": bool(session.dynamic_map),
                         "goal": [float(session.goal[0]), float(session.goal[1])],
                         "rich_x": ds.get("rich_x"),
                         "arena": {
                             "seed": int(session.arena["seed"]),
                             "name": session.arena.get("name"),
                             "kind": session.arena.get("kind"),
+                            "dynamic_map": bool(session.dynamic_map),
+                            "pedestrians": session.arena.get("pedestrians", []),
                             "start": [float(v) for v in session.arena["start"]],
                             "start_yaw": float(session.arena.get("start_yaw", 0.0)),
                             "goal": [float(v) for v in session.arena["goal"]],
@@ -89,7 +94,8 @@ def main():
                                 {k: (float(v) if isinstance(v, (int, float)) else
                                      ([float(t) for t in v] if isinstance(v, (list, tuple)) else v))
                                  for k, v in ob.items()
-                                 if k in ("kind", "x", "y", "half", "r", "yaw", "wall", "building", "rgba")}
+                                 if k in ("kind", "x", "y", "half", "r", "yaw", "wall", "building",
+                                          "furniture", "prior", "rgba")}
                                 for ob in session.arena["obstacles"]
                             ],
                         },

@@ -50,11 +50,14 @@ class SpaceSession:
     """单个无车道场地上的空间记忆交互会话。"""
 
     def __init__(self, seed, max_time=80.0, guard=True, noise_sigma=NOISE_SIGMA,
-                 look_around=True, seed_rng=None, arena=None, map_prior=None):
+                 look_around=True, seed_rng=None, arena=None, map_prior=None,
+                 dynamic_map=None):
         self.arena = arena if arena is not None else sample_arena(int(seed))
         self.seed = int(self.arena.get("seed", seed))
         self.map_prior = (bool(self.arena.get("map_prior", False))
                           if map_prior is None else bool(map_prior))
+        self.dynamic_map = (bool(self.arena.get("dynamic_map", False))
+                            if dynamic_map is None else bool(dynamic_map))
         self.max_time = float(max_time)
         self.guard = bool(guard)
         self.noise_sigma = float(noise_sigma)
@@ -69,7 +72,7 @@ class SpaceSession:
         self.st = self.env.reset()
         self.goal = self.arena["goal"]
         self.rng = np.random.default_rng(int(seed_rng if seed_rng is not None else 7000 + self.seed))
-        self.mem = WorldMemory()
+        self.mem = WorldMemory(dynamic=self.dynamic_map)
         if self.map_prior:
             self._seed_map_prior()
 
@@ -79,7 +82,8 @@ class SpaceSession:
         for v in self.scan_views:
             self.mem.update(v["depth"], v["cam_pos"], v["cam_rot"], self.env.width,
                             self.env.height, v["fovy"], car_xy=(v["x"], v["y"]),
-                            noise_sigma=self.noise_sigma, rng=self.rng)
+                            noise_sigma=self.noise_sigma, rng=self.rng,
+                            now=float(v.get("t", 0.0)), scan=True)
         self.scan_time_s = round(self.env.time - t_scan, 2)
         self.nav_field = build_nav_field(self.mem, self.goal)
 
@@ -113,11 +117,12 @@ class SpaceSession:
         xs = self.map_x0 + (np.arange(self.map_nx, dtype=np.float32) + 0.5) * self.map_res
         ys = self.map_y0 + (np.arange(self.map_ny, dtype=np.float32) + 0.5) * self.map_res
         XX, YY = np.meshgrid(xs, ys, indexing="ij")
-        static = [ob for ob in self.arena["obstacles"] if ob.get("building") or ob.get("wall")]
+        static = [ob for ob in self.arena["obstacles"]
+                  if ob.get("building") or ob.get("wall") or ob.get("prior")]
         occ = np.zeros((self.map_nx, self.map_ny), dtype=bool)
         if static:
             occ = obstacle_mask({"obstacles": static}, XX, YY, margin=0.0)
-        self.mem.occ |= occ
+        self.mem.seed_static(occ)
         self.mem.free |= ~occ
         self.mem.free &= ~self.mem.occ
 
@@ -139,9 +144,11 @@ class SpaceSession:
         cpos, crot, fovy = self.env.camera_extrinsics()
         self.mem.update(depth, cpos, crot, self.env.width, self.env.height, fovy,
                         car_xy=(self.env.x, self.env.y), noise_sigma=self.noise_sigma,
-                        rng=self.rng)
+                        rng=self.rng, now=self.env.time,
+                        ego=(self.env.x, self.env.y, self.env.yaw, self.env.v_fwd))
         self.nav_age += 1
-        if self.nav_age % 8 == 0:
+        # 动态场景每 0.3 s 决策都重建导航势场；静态场景保持每 8 次更新重建
+        if self.dynamic_map or self.nav_age % 8 == 0:
             self.nav_field = build_nav_field(self.mem, self.goal)
         self.fresh_memory = True
 
@@ -253,7 +260,9 @@ class SpaceSession:
         return float(np.clip(2.5 * err + 4.0 * self.i_v, -0.65, 0.65))
 
     def _handle_terminal(self, info):
-        if info.get("collision"):
+        if info.get("ped_contact"):
+            self.end_reason = "pedestrian_collision"
+        elif info.get("collision"):
             self.end_reason = "collision"
         elif info.get("out_of_bounds"):
             self.end_reason = "out_of_bounds"
@@ -500,6 +509,22 @@ class SpaceSession:
         plan = self.spatial_summary()
         text = self.format_state_text(goal_dist, goal_bearing, goal_label,
                                       self.env.v_fwd, feat, plan=plan)
+        dyn = self.mem.dynamic_summary(self.env.time)
+        if self.dynamic_map and dyn.get("tracks"):
+            x0, y0, yaw0 = self.env.x, self.env.y, self.env.yaw
+            parts = []
+            for tr in dyn["tracks"][:3]:
+                dx, dy = tr["x"] - x0, tr["y"] - y0
+                dist = math.hypot(dx, dy)
+                bearing = math.degrees(math.atan2(
+                    -math.sin(yaw0) * dx + math.cos(yaw0) * dy,
+                    math.cos(yaw0) * dx + math.sin(yaw0) * dy))
+                lab = _sector_label(bearing)
+                if tr.get("ttc") is not None:
+                    parts.append(f"{lab} {dist:.2f} m，TTC {tr['ttc']:.1f} s")
+                else:
+                    parts.append(f"{lab} {dist:.2f} m，速度 {tr['v']:.2f} m/s")
+            text = text + "\n动态障碍（360°深度在线检测，会移动，按 TTC 预测）：" + "；".join(parts)
         choice, meta = self._expert_choice()
         x, y, yaw = self.env.x, self.env.y, self.env.yaw
         ds = {
@@ -517,6 +542,8 @@ class SpaceSession:
             "n_looks": int(self.n_looks),
             "pan": round(self.env.pan, 2),
             "docking": bool(self.docking),
+            "peds": self.env.ped_state() if getattr(self.env, "ped_specs", None) else [],
+            "dynamic": dyn,
         }
         self._decision_cache = ds
         return ds
@@ -739,6 +766,8 @@ class SpaceSession:
     def result(self):
         st = self.env.state() if hasattr(self.env, "state") else {}
         goal_dist = math.hypot(self.goal[0] - self.env.x, self.goal[1] - self.env.y)
+        has_peds = bool(getattr(self.env, "ped_specs", None))
+        min_ped = getattr(self.env, "min_ped_clearance", None)
         return {
             "seed": self.seed,
             "end_reason": self.end_reason or "running",
@@ -757,6 +786,19 @@ class SpaceSession:
             "peak_current_A": round(float(self.peak_current), 3),
             "pan_views": int(self.mem.n_views),
             "mem_occ_cells": int(self.mem.occ.sum()),
+            "static_occ_cells": int(getattr(self.mem, "static_occ", self.mem.occ).sum()),
+            "dyn_cells_final": (int(self.mem.dyn.sum())
+                                if getattr(self.mem, "dynamic_enabled", False) else 0),
+            "dynamic_map": bool(self.dynamic_map),
+            "ped_min_clearance_m": (None if (not has_peds or min_ped is None or min_ped > 50)
+                                    else round(float(min_ped), 3)),
+            "ped_contact": bool(getattr(self.env, "ped_contact_ever", False)),
+            "ped_contact_steps": int(getattr(self.env, "ped_contact_steps", 0)),
+            "dyn_cleared_cells": int(getattr(self.mem, "n_dyn_cleared", 0)),
+            "dyn_peak_cells": int(getattr(self.mem, "peak_dyn_cells", 0)),
+            "dyn_ttc_alerts": int(getattr(self.mem, "n_ttc_alerts", 0)),
+            "dyn_min_ttc": (None if getattr(self.mem, "min_ttc_ever", None) is None
+                            else round(float(self.mem.min_ttc_ever), 2)),
             "final": {"x": round(self.env.x, 3), "y": round(self.env.y, 3),
                       "yaw": round(self.env.yaw, 3)},
         }

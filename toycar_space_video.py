@@ -116,6 +116,7 @@ def main():
         raise SystemExit(f"找不到帧: {args.frames_dir}")
 
     city = arena.get("kind") == "city"
+    room = arena.get("kind") == "room"
     bx0, bx1 = arena["bounds"][0]
     by0, by1 = arena["bounds"][1]
     if city:
@@ -157,6 +158,9 @@ def main():
         if city:
             title = (f"微缩安亭城市长路线 · 360°深度记忆 + {pol_name}"
                      f"（{arena.get('name') or 'city'}，seed {seed}）")
+        elif room:
+            mode_txt = "动态分层地图" if res.get("dynamic_map") else "静态记忆地图"
+            title = f"房间行人横穿 · {pol_name}（{mode_txt}，seed {seed}）"
         else:
             title = f"无车道空间导航 · 360°深度记忆 + {pol_name}（seed {seed}）"
         dr.text((28, 16), title, font=f_title, fill=(240, 242, 245))
@@ -213,6 +217,16 @@ def main():
             col = (30, 160, 85) if t.get("agreed", t["choice"] == t["expert"]) else (235, 130, 30)
             r = (2 if city else 3) if k < i else 5
             dr.ellipse([px - r, py - r, px + r, py + r], fill=col)
+        # 动态行人（仅可视化；真值不进入控制器）
+        for ped in (tr.get("peds") or []):
+            if not ped.get("active", True):
+                continue
+            p0 = to_px_local(ped["x"] - 0.085, ped["y"] + 0.085)
+            p1 = to_px_local(ped["x"] + 0.085, ped["y"] - 0.085)
+            rr = max(5.0, abs(p1[0] - p0[0]) * 0.5)
+            pcx, pcy = to_px_local(ped["x"], ped["y"])
+            dr.ellipse([pcx - rr, pcy - rr, pcx + rr, pcy + rr], fill=(255, 140, 30),
+                       outline=(70, 30, 0), width=2)
         # 当前车辆位姿（红色箭头）
         px, py = to_px_local(tr["x"], tr["y"])
         yaw = tr["yaw"]
@@ -233,11 +247,20 @@ def main():
                     fill=(120, 230, 140) if res.get("safe") else (255, 130, 130))
         else:
             ly = 392
-            dr.text((700, ly), "俯视图：蓝线=轨迹，绿点=与专家一致，橙点=不同", font=f_small, fill=(205, 210, 218))
-            dr.text((700, ly + 24), "绿色圆=目标点；灰/蓝块=真实障碍（非感知输入，仅可视化）", font=f_small,
+            dr.text((700, ly), "蓝线=轨迹，绿/橙点=专家一致/不同，橙圆=行人" if room
+                    else "俯视图：蓝线=轨迹，绿点=与专家一致，橙点=不同",
+                    font=f_small, fill=(205, 210, 218))
+            dr.text((700, ly + 24), "灰=房间墙，蓝/棕=静态家具，绿圆=目标" if room
+                    else "绿色圆=目标点；灰/蓝块=真实障碍（非感知输入，仅可视化）", font=f_small,
                     fill=(160, 168, 178))
-            dr.text((700, ly + 48), "低层：固定世界目标点纯追踪 + 360°记忆短弧安全校验 + 终点归位", font=f_small,
-                    fill=(160, 168, 178))
+            if room:
+                dyn_txt = ("动态分层地图：TTL/TTC 到期自动清除 + 速度前推预测"
+                           if res.get("dynamic_map") else
+                           "静态记忆：occ 只增不减，行人走过留下永久残影墙")
+                dr.text((700, ly + 48), dyn_txt, font=f_small, fill=(160, 168, 178))
+            else:
+                dr.text((700, ly + 48), "低层：固定世界目标点纯追踪 + 360°记忆短弧安全校验 + 终点归位",
+                        font=f_small, fill=(160, 168, 178))
             dr.text((930, 18), f"决策 {i + 1}/{len(trace)}   时间 {tr['t']:.2f}s", font=f_small, fill=(230, 232, 236))
             dr.text((930, 42), f"{res['end_reason']}  safe={res['safe']}", font=f_small,
                     fill=(120, 230, 140) if res.get("safe") else (255, 130, 130))

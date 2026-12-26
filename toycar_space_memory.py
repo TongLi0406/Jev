@@ -40,6 +40,15 @@ OBS_H = 0.045          # 高于此高度视为障碍点（与 stage1 depth_to_be
 SAFE_RADIUS = 0.18     # 车体中心到障碍物单元的安全半径（车体半对角线约 0.12 + 余量）
 FWD_LEN = 1.40
 REV_LEN = 0.85
+# 动态分层地图参数（仅 dynamic=True 的场地启用；静态场地保持原逻辑不变）
+DYN_TTL_S = 0.9          # 动态格未再被观测时的基础存活时间（3 个 0.3 s 高层决策）
+DYN_TTC_KEEP_S = 1.2     # 正在逼近的目标按 TTC 延长保留的上限（防止短暂遮挡误删）
+DYN_PRED_HORIZON_S = 0.55  # 沿目标速度方向前推预测占用的时长
+DYN_TRACK_MAX_AGE_S = 1.6  # 轨迹保留时间（用于跨帧关联）
+DYN_TRACK_GATE_M = 0.65    # 帧间聚类关联门限
+DYN_MIN_CLUSTER = 3        # 小于该格数的孤立动态点视为深度噪声
+DYN_STATIC_MARGIN_M = 0.10 # 静态障碍边缘的深度噪声不进入动态候选
+EGO_BODY_RADIUS = 0.12
 
 _OFFSET_CACHE = {}
 
@@ -135,20 +144,218 @@ def depth_to_world(depth, cam_pos, cam_rot, width, height, fovy,
     return pw
 
 
-class WorldMemory:
-    """持久的 360° 世界占据/自由地图。"""
+def _dyn_components(cells, min_size=2):
+    """8 邻域连通分量聚类；cells 为 (i,j) 列表。"""
+    cs = set((int(i), int(j)) for i, j in cells)
+    comps = []
+    while cs:
+        seed = cs.pop()
+        comp = [seed]
+        dq = [seed]
+        while dq:
+            i, j = dq.pop()
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    if di == 0 and dj == 0:
+                        continue
+                    nb = (i + di, j + dj)
+                    if nb in cs:
+                        cs.remove(nb)
+                        comp.append(nb)
+                        dq.append(nb)
+        if len(comp) >= int(min_size):
+            comps.append(comp)
+    return comps
 
-    def __init__(self):
+
+def _stamp_disc_max(grid, cx, cy, radius, value):
+    """把圆形范围写入 grid（取 max）；用于动态目标预测足迹/保留值。"""
+    r = max(MAP_RES, float(radius))
+    i0 = max(0, int(math.floor((cx - r - MAP_X0) / MAP_RES)))
+    i1 = min(MAP_NX - 1, int(math.floor((cx + r - MAP_X0) / MAP_RES)))
+    j0 = max(0, int(math.floor((cy - r - MAP_Y0) / MAP_RES)))
+    j1 = min(MAP_NY - 1, int(math.floor((cy + r - MAP_Y0) / MAP_RES)))
+    if i1 < i0 or j1 < j0:
+        return
+    xs = MAP_X0 + (np.arange(i0, i1 + 1, dtype=np.float32) + 0.5) * MAP_RES
+    ys = MAP_Y0 + (np.arange(j0, j1 + 1, dtype=np.float32) + 0.5) * MAP_RES
+    XX, YY = np.meshgrid(xs, ys, indexing="ij")
+    m = (XX - cx) ** 2 + (YY - cy) ** 2 <= r * r
+    sub = grid[i0:i1 + 1, j0:j1 + 1]
+    sub[m] = np.maximum(sub[m], float(value))
+
+
+class WorldMemory:
+    """持久的 360° 世界占据/自由地图。
+
+    dynamic=False（默认，原短场地/城市场景）：与历史实现完全一致，occ 只增不减。
+    dynamic=True（房间动态场景）：分静态层 static_occ 与动态层 dyn：
+    - 初始 360° 扫描/静态先验写入 static_occ，永久保留；
+    - 运行期深度新看到的非静态占据进入动态层，按连通域聚成目标并跨帧关联速度；
+    - 动态格带 TTL 自动清除：未再观测超过 ttl_s 即清掉；对正在逼近的目标按
+      max(ttl_s, min(ttc, ttc_keep_s)) 延长保留（TTC 过期/远离后自动清除），
+      并沿速度方向前推 pred_horizon 的预测占用；
+    - 对外 occ = static_occ | dyn，规划/护栏/特征无需改动即可看到动静两类障碍。
+    """
+
+    def __init__(self, dynamic=False, ttl_s=DYN_TTL_S, ttc_keep_s=DYN_TTC_KEEP_S,
+                 pred_horizon_s=DYN_PRED_HORIZON_S, min_cluster=DYN_MIN_CLUSTER):
         self.nx, self.ny = MAP_NX, MAP_NY
         self.occ = np.zeros((self.nx, self.ny), dtype=bool)
         self.free = np.zeros((self.nx, self.ny), dtype=bool)
+        self.dynamic_enabled = bool(dynamic)
+        if self.dynamic_enabled:
+            self.static_occ = np.zeros((self.nx, self.ny), dtype=bool)
+            self.dyn = np.zeros((self.nx, self.ny), dtype=bool)
+            self.dyn_expire = np.zeros((self.nx, self.ny), dtype=np.float32)
+            self.dyn_last_seen = np.zeros((self.nx, self.ny), dtype=np.float32)
+        else:
+            # 兼容旧代码：非动态模式下 static_occ 与 occ 是同一块内存
+            self.static_occ = self.occ
+            self.dyn = None
+            self.dyn_expire = None
+            self.dyn_last_seen = None
+        self.ttl_s = float(ttl_s)
+        self.ttc_keep_s = float(ttc_keep_s)
+        self.pred_horizon_s = float(pred_horizon_s)
+        self.min_cluster = int(min_cluster)
+        self.tracks = []
+        self.now = 0.0
         self.n_views = 0
+        self.n_dyn_cleared = 0
+        self.peak_dyn_cells = 0
+        self.n_ttc_alerts = 0
+        self.min_ttc_ever = None
+        self.last_dyn_counts = {"observed_cells": 0, "cleared_cells": 0, "tracks": 0}
+
+    def seed_static(self, occ_mask):
+        """写入静态占据（先验/初始扫描）；动态模式下不进入可清除的动态层。"""
+        self.static_occ |= occ_mask
+        if self.dynamic_enabled:
+            self._refresh_occ()
+
+    def _refresh_occ(self):
+        self.dyn = self.dyn_expire > self.now
+        self.occ = self.static_occ | self.dyn
+        self.free &= ~self.static_occ
+        self.free &= ~self.dyn
+
+    def _update_dynamic(self, obs_mask, gnd_mask, now, ego=None):
+        """动态分层更新：TTL/TTC 清除 + 连通域跟踪 + TTC 预测 + 静态/动态合并。"""
+        self.now = float(now)
+        self.free |= gnd_mask
+        # 1) 过期的动态格自动清除（TTL / TTC 延长期到期）
+        expired = (self.dyn_expire > 0) & (self.dyn_expire <= self.now)
+        n_cleared = int(expired.sum())
+        if n_cleared:
+            self.dyn_expire[expired] = 0.0
+            self.n_dyn_cleared += n_cleared
+        # 2) 运行期观测到的、非静态先验/扫描的占据 → 动态候选
+        #    静态物体边缘的深度噪声先按 0.10 m 膨胀带剔除，避免把家具/墙边缘误当动态目标
+        static_guard = dilate_world(self.static_occ, DYN_STATIC_MARGIN_M)
+        obs_dyn = obs_mask & ~self.static_occ & ~static_guard
+        cells = [(int(i), int(j)) for i, j in np.argwhere(obs_dyn)]
+        comps = _dyn_components(cells, self.min_cluster)
+        # 3) 跨帧关联轨迹（贪心最近质心）
+        prev = [t for t in self.tracks if self.now - t["last_seen"] <= DYN_TRACK_MAX_AGE_S]
+        used = set()
+        ego_xy = (float(ego[0]), float(ego[1])) if ego is not None else None
+        ego_v = (0.0, 0.0)
+        if ego is not None and len(ego) >= 4:
+            ego_v = (float(ego[3]) * math.cos(float(ego[2])),
+                     float(ego[3]) * math.sin(float(ego[2])))
+        new_tracks = []
+        for comp in comps:
+            arr = np.asarray(comp, dtype=np.float32)
+            cx = float(MAP_X0 + (arr[:, 0].mean() + 0.5) * MAP_RES)
+            cy = float(MAP_Y0 + (arr[:, 1].mean() + 0.5) * MAP_RES)
+            rad = float(max(0.065, np.sqrt(len(comp)) * MAP_RES * 0.60))
+            best = None
+            for ti, tr in enumerate(prev):
+                if ti in used:
+                    continue
+                d = math.hypot(cx - tr["x"], cy - tr["y"])
+                if d <= DYN_TRACK_GATE_M + 0.35 * math.hypot(tr["vx"], tr["vy"]):
+                    if best is None or d < best[0]:
+                        best = (d, ti, tr)
+            if best is not None:
+                used.add(best[1])
+                tr = best[2]
+                dt = max(self.now - float(tr["last_seen"]), 0.05)
+                rvx = (cx - tr["x"]) / dt
+                rvy = (cy - tr["y"]) / dt
+                sp = math.hypot(rvx, rvy)
+                if sp > 2.5:
+                    rvx, rvy = rvx * 2.5 / sp, rvy * 2.5 / sp
+                vx = 0.55 * tr["vx"] + 0.45 * rvx
+                vy = 0.55 * tr["vy"] + 0.45 * rvy
+                hits = int(tr.get("hits", 1)) + 1
+            else:
+                vx = vy = 0.0
+                hits = 1
+            trn = {"id": len(new_tracks), "x": cx, "y": cy, "vx": float(vx), "vy": float(vy),
+                   "radius": rad, "last_seen": self.now, "hits": hits, "cells": comp,
+                   "ttc": None, "closing": 0.0, "dist": None, "alerted": False}
+            # TTC：目标相对自车的接近速度与剩余净空
+            if ego_xy is not None:
+                rx, ry = cx - ego_xy[0], cy - ego_xy[1]
+                rn = math.hypot(rx, ry)
+                trn["dist"] = round(rn, 3)
+                if rn > 1e-4:
+                    closing = -((vx - ego_v[0]) * rx + (vy - ego_v[1]) * ry) / rn
+                    trn["closing"] = float(closing)
+                    if closing > 0.02:
+                        clr = max(0.0, rn - EGO_BODY_RADIUS - rad)
+                        trn["ttc"] = float(clr / closing)
+            # TTC 感知的保留时间：逼近目标按 max(ttl, min(ttc, ttc_keep))，其余仅基础 TTL
+            keep = self.ttl_s
+            if trn["ttc"] is not None and trn["closing"] > 0.02:
+                keep = max(self.ttl_s, min(trn["ttc"], self.ttc_keep_s))
+                if self.min_ttc_ever is None or trn["ttc"] < self.min_ttc_ever:
+                    self.min_ttc_ever = float(trn["ttc"])
+                if trn["ttc"] <= 2.0 and not trn["alerted"]:
+                    trn["alerted"] = True
+                    self.n_ttc_alerts += 1
+            expire = self.now + keep
+            for i, j in comp:
+                if expire > self.dyn_expire[i, j]:
+                    self.dyn_expire[i, j] = expire
+                self.dyn_last_seen[i, j] = self.now
+            # 沿速度方向预测占用（只对已估出速度、在运动的目标；用较短过期时间）
+            spd = math.hypot(vx, vy)
+            if spd > 0.08 and hits >= 2:
+                hor = self.pred_horizon_s
+                if trn["ttc"] is not None and trn["closing"] > 0.02:
+                    hor = min(hor, max(0.20, trn["ttc"]))
+                pred_exp = self.now + min(self.ttl_s, max(0.35, hor))
+                for frac in (0.35, 0.70, 1.0):
+                    dtp = hor * frac
+                    _stamp_disc_max(self.dyn_expire, cx + vx * dtp, cy + vy * dtp,
+                                    rad * 0.85, pred_exp)
+            new_tracks.append(trn)
+        # 未观测到的旧轨迹暂留做跨帧关联，但其格点只按已有过期时间自动清除
+        for ti, tr in enumerate(prev):
+            if ti not in used:
+                new_tracks.append(tr)
+        self.tracks = new_tracks
+        self._refresh_occ()
+        active = [t for t in new_tracks if self.now - t["last_seen"] <= 0.75]
+        self.peak_dyn_cells = max(self.peak_dyn_cells, int(self.dyn.sum()))
+        self.last_dyn_counts = {
+            "observed_cells": int(obs_dyn.sum()), "cleared_cells": n_cleared,
+            "tracks": len(active), "dyn_cells": int(self.dyn.sum()),
+        }
 
     def update(self, depth, cam_pos, cam_rot, width, height, fovy,
-               car_xy=None, noise_sigma=0.0, rng=None):
+               car_xy=None, noise_sigma=0.0, rng=None, now=None, scan=False, ego=None):
         pw = depth_to_world(depth, cam_pos, cam_rot, width, height, fovy,
                             noise_sigma=noise_sigma, rng=rng, car_xy=car_xy)
         if len(pw) == 0:
+            if self.dynamic_enabled and not scan:
+                t_now = self.now + 0.5 if now is None else float(now)
+                self._update_dynamic(np.zeros((self.nx, self.ny), dtype=bool),
+                                     np.zeros((self.nx, self.ny), dtype=bool),
+                                     t_now, ego=ego)
             self.n_views += 1
             return 0, 0
         ix = np.floor((pw[:, 0] - MAP_X0) / MAP_RES).astype(np.int32)
@@ -157,14 +364,53 @@ class WorldMemory:
         ix, iy, h = ix[inb], iy[inb], pw[inb, 2]
         obs = h > OBS_H
         gnd = (h <= OBS_H) & (h > -0.06)
+        if not self.dynamic_enabled:
+            if np.any(obs):
+                self.occ[ix[obs], iy[obs]] = True
+            if np.any(gnd):
+                self.free[ix[gnd], iy[gnd]] = True
+            if np.any(obs):
+                self.free &= ~self.occ
+            self.n_views += 1
+            return int(obs.sum()), int(gnd.sum())
+        obs_mask = np.zeros((self.nx, self.ny), dtype=bool)
+        gnd_mask = np.zeros((self.nx, self.ny), dtype=bool)
         if np.any(obs):
-            self.occ[ix[obs], iy[obs]] = True
+            obs_mask[ix[obs], iy[obs]] = True
         if np.any(gnd):
-            self.free[ix[gnd], iy[gnd]] = True
-        if np.any(obs):
-            self.free &= ~self.occ
+            gnd_mask[ix[gnd], iy[gnd]] = True
+        if scan:
+            # 出发前 360° 扫描建静态底图：此时房间里的静态家具/墙全部进静态层
+            self.static_occ |= obs_mask
+            self.free |= gnd_mask
+            self.free &= ~self.static_occ
+            self.free &= ~self.dyn
+            self.n_views += 1
+            return int(obs.sum()), int(gnd.sum())
+        t_now = self.now + 0.5 if now is None else float(now)
+        self._update_dynamic(obs_mask, gnd_mask, t_now, ego=ego)
         self.n_views += 1
         return int(obs.sum()), int(gnd.sum())
+
+    def dynamic_summary(self, now=None):
+        if not self.dynamic_enabled:
+            return {"enabled": False, "n_cells": 0, "n_tracks": 0, "n_cleared": 0,
+                    "min_ttc": None, "tracks": []}
+        now = self.now if now is None else float(now)
+        active = [t for t in self.tracks if now - t["last_seen"] <= 0.75]
+        tick = []
+        for t in active:
+            tick.append({"id": int(t["id"]), "x": round(float(t["x"]), 2),
+                         "y": round(float(t["y"]), 2),
+                         "v": round(float(math.hypot(t["vx"], t["vy"])), 2),
+                         "dist": t["dist"],
+                         "ttc": (None if t["ttc"] is None else round(float(t["ttc"]), 2)),
+                         "closing": round(float(t["closing"]), 2)})
+        ttcs = [t["ttc"] for t in active if t["ttc"] is not None and t["closing"] > 0.02]
+        return {"enabled": True, "n_cells": int(self.dyn.sum()), "n_tracks": len(active),
+                "n_cleared": int(self.n_dyn_cleared),
+                "min_ttc": (round(float(min(ttcs)), 2) if ttcs else None),
+                "tracks": tick}
 
     def known(self):
         return self.occ | self.free
@@ -183,13 +429,24 @@ class WorldMemory:
 
     def stats(self):
         known = self.known()
-        return {
+        out = {
             "map_cells": int(self.nx * self.ny),
             "occ_cells": int(self.occ.sum()),
             "free_cells": int(self.free.sum()),
             "known_ratio": round(float(known.mean()), 3),
             "views": int(self.n_views),
+            "dynamic_enabled": bool(self.dynamic_enabled),
         }
+        if self.dynamic_enabled:
+            out.update({
+                "static_occ_cells": int(self.static_occ.sum()),
+                "dyn_cells": int(self.dyn.sum()),
+                "dyn_cleared_cells": int(self.n_dyn_cleared),
+                "dyn_peak_cells": int(self.peak_dyn_cells),
+                "dyn_ttc_alerts": int(self.n_ttc_alerts),
+                "dyn_tracks": len([t for t in self.tracks if self.now - t["last_seen"] <= 0.75]),
+            })
+        return out
 
 
 def _arc_points_dir(steer, direction=1, length=FWD_LEN, ds=CELL):

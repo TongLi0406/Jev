@@ -261,6 +261,28 @@ def build_arena_xml(arena, fovy=ASTRA_FOVY, cam_pitch=ASTRA_CAM_PITCH):
                 f'size="{ob["r"]:.4f} {ob["hz"]:.4f}" '
                 f'rgba="{rgba[0]} {rgba[1]} {rgba[2]} {rgba[3]}" friction="0.85 0.05 0.001" condim="3"/>'
             )
+    # 动态行人：mocap 运动学刚体（不受力、可碰撞，位置由 SpaceEnv 每物理步写入）
+    for k, ped in enumerate(arena.get("pedestrians", []) or []):
+        r = float(ped.get("radius", 0.085))
+        z0, z1 = ped.get("torso_z", (0.10, 0.55))
+        head_z = float(ped.get("head_z", 0.63))
+        head_r = float(ped.get("head_r", 0.060))
+        rgba = ped.get("rgba", (1.00, 0.42, 0.08, 1))
+        px0 = float(ped.get("hidden_x", ped["x"]))
+        py0 = float(ped.get("hidden_y", max(ped["y_start"], ped["y_end"]) + 1.2))
+        head_rgb = (min(1.0, rgba[0] * 0.75 + 0.22), min(1.0, rgba[1] * 0.7 + 0.22),
+                    min(1.0, rgba[2] * 0.7 + 0.20))
+        geoms.append(
+            f'<body name="ped_{k}" mocap="true" pos="{px0:.4f} {py0:.4f} 0">\n'
+            f'      <geom name="ped_{k}_torso" type="capsule" '
+            f'fromto="0 0 {float(z0):.4f} 0 0 {float(z1):.4f}" size="{r:.4f}" '
+            f'rgba="{rgba[0]:.3f} {rgba[1]:.3f} {rgba[2]:.3f} {rgba[3]:.3f}" '
+            f'friction="0.8 0.05 0.001" condim="3"/>\n'
+            f'      <geom name="ped_{k}_head" type="sphere" pos="0 0 {head_z:.4f}" '
+            f'size="{head_r:.4f}" rgba="{head_rgb[0]:.3f} {head_rgb[1]:.3f} {head_rgb[2]:.3f} 1" '
+            f'friction="0.8 0.05 0.001" condim="3"/>\n'
+            f'    </body>'
+        )
     xml = xml.replace("</worldbody>", "\n    " + "\n    ".join(geoms) + "\n  </worldbody>")
     xml = xml.replace(
         '<asset>', '<asset>\n    <texture type="skybox" name="skybox" builtin="gradient" '
@@ -324,12 +346,81 @@ class SpaceEnv:
                 b = int(self.m.body_parentid[b])
         self.car_body_geoms = self.car_geoms - self.TIRE_GEOMS
         self.ground_gid = gid("ground")
+        self.ped_geoms = set()
+        for g in range(self.m.ngeom):
+            nm = mujoco.mj_id2name(self.m, mujoco.mjtObj.mjOBJ_GEOM, g) or ""
+            if nm.startswith("ped_"):
+                self.ped_geoms.add(g)
+        self.ped_specs = []
+        for k, spec in enumerate(self.arena.get("pedestrians", []) or []):
+            ped_bid = bid(f"ped_{k}")
+            if ped_bid < 0:
+                continue
+            self.ped_specs.append({
+                "spec": dict(spec), "body": int(ped_bid),
+                "mocap": int(self.m.body_mocapid[ped_bid]),
+                "id": spec.get("id", f"ped{k}"),
+            })
+        self.ped_now = []
+        self.min_ped_clearance = 99.0
+        self.ped_contact_ever = False
+        self.ped_contact_steps = 0
         self.renderer = mujoco.Renderer(self.m, self.height, self.width) if render else None
         self.time = 0.0
         self.i_v = 0.0
         self.u_ramp = 0.0
         self._render_cache = None
         self.reset()
+
+    # ---------- 动态行人（mocap 运动学刚体，真值只用于物理/评测，不直接喂给控制器） ----------
+    def _ped_pose(self, spec, t):
+        start = float(spec.get("start_time", 0.0))
+        x = float(spec.get("x", 0.0))
+        y0, y1 = float(spec["y_start"]), float(spec["y_end"])
+        if t < start:
+            hidden_y = float(spec.get("hidden_y", max(y0, y1) + 1.2))
+            return x, hidden_y, 0.0
+        v = float(spec.get("speed", 0.55))
+        span = abs(y1 - y0)
+        if span < 1e-6:
+            return x, y0, 0.0
+        s = (float(t) - start) * v
+        if spec.get("mode", "pingpong") == "once":
+            u = min(s, span)
+            vy = (y1 - y0) / span * v if s < span else 0.0
+            return x, y0 + (y1 - y0) * (u / span), vy
+        period = 2.0 * span
+        u = s % period
+        if u <= span:
+            return x, y0 + (y1 - y0) * (u / span), (y1 - y0) / span * v
+        return x, y1 + (y0 - y1) * ((u - span) / span), (y0 - y1) / span * v
+
+    def _update_pedestrians(self, t):
+        self.ped_now = []
+        for ent in self.ped_specs:
+            spec = ent["spec"]
+            x, y, vy = self._ped_pose(spec, float(t))
+            if ent["mocap"] >= 0:
+                self.d.mocap_pos[ent["mocap"], :] = (x, y, 0.0)
+                self.d.mocap_quat[ent["mocap"], :] = (1.0, 0.0, 0.0, 0.0)
+            self.ped_now.append({
+                "id": ent["id"], "x": float(x), "y": float(y), "vx": 0.0,
+                "vy": float(vy), "active": bool(float(t) >= float(spec.get("start_time", 0.0))),
+                "radius": float(spec.get("radius", 0.085)),
+            })
+
+    def ped_state(self):
+        return [dict(p) for p in self.ped_now]
+
+    def _update_ped_clearance(self, cx, cy):
+        if not self.ped_specs:
+            return
+        for p in self.ped_now:
+            if not p.get("active", True):
+                continue
+            clr = math.hypot(cx - p["x"], cy - p["y"]) - 0.12 - float(p.get("radius", 0.085))
+            if clr < self.min_ped_clearance:
+                self.min_ped_clearance = float(clr)
 
     # ---------- helpers ----------
     def _apply(self, steer_s, throttle, pan_speed_cmd=0.0):
@@ -388,12 +479,17 @@ class SpaceEnv:
         self.i_v = 0.0
         self.u_ramp = 0.0
         self._render_cache = None
+        self.min_ped_clearance = 99.0
+        self.ped_contact_ever = False
+        self.ped_contact_steps = 0
+        self._update_pedestrians(0.0)
         if settle:
             for _ in range(120):
                 self._apply(0.0, 0.0)
                 mujoco.mj_step(self.m, self.d)
         mujoco.mj_forward(self.m, self.d)
         self._update_kin()
+        self._update_ped_clearance(self.x, self.y)
         return self.state()
 
     def set_pose(self, x, y, yaw):
@@ -413,6 +509,7 @@ class SpaceEnv:
     def contacts(self):
         obs_contact = False
         chassis_ground = False
+        ped_contact = False
         for i in range(self.d.ncon):
             c = self.d.contact[i]
             g1, g2 = int(c.geom1), int(c.geom2)
@@ -422,7 +519,10 @@ class SpaceEnv:
             if (g1 == self.ground_gid and g2 in self.car_body_geoms) or (
                     g2 == self.ground_gid and g1 in self.car_body_geoms):
                 chassis_ground = True
-        return obs_contact, chassis_ground
+            if (g1 in self.ped_geoms and g2 in self.car_geoms) or (
+                    g2 in self.ped_geoms and g1 in self.car_geoms):
+                ped_contact = True
+        return obs_contact, chassis_ground, ped_contact
 
     def outlier(self):
         bx, by = self.arena["bounds"]
@@ -441,21 +541,32 @@ class SpaceEnv:
             self.u_ramp += float(np.clip(du, -lim, lim))
             tau = self._apply(steer, self.u_ramp, pan)
             max_cur = max(max_cur, motor_current(tau))
+            t_next = self.time + self.dt
+            if self.ped_specs:
+                self._update_pedestrians(t_next)
             mujoco.mj_step(self.m, self.d)
-            self.time += self.dt
+            self.time = t_next
+            if self.ped_specs:
+                self._update_ped_clearance(float(self.d.qpos[0]), float(self.d.qpos[1]))
         self._update_kin()
-        obs_contact, chassis_ground = self.contacts()
+        obs_contact, chassis_ground, ped_contact = self.contacts()
+        if ped_contact:
+            self.ped_contact_ever = True
+            self.ped_contact_steps += 1
         gx, gy = self.arena["goal"]
         dist = math.hypot(gx - self.x, gy - self.y)
         info = {
             "t": round(self.time, 3),
             "obs_contact": bool(obs_contact),
             "chassis_contact": bool(chassis_ground),
-            "collision": bool(obs_contact or chassis_ground),
+            "ped_contact": bool(ped_contact),
+            "collision": bool(obs_contact or chassis_ground or ped_contact),
             "out_of_bounds": bool(self.outlier()),
             "reached_goal": bool(dist <= GOAL_RADIUS),
             "goal_dist": round(dist, 4),
             "peak_current_A": round(max_cur, 3),
+            "ped_min_clearance": (None if self.min_ped_clearance > 50
+                                  else round(self.min_ped_clearance, 3)),
         }
         return self.state(), info
 
@@ -541,6 +652,7 @@ class SpaceEnv:
                 "pan": float(self.pan), "depth": depth, "cam_pos": cpos,
                 "cam_rot": crot, "fovy": fovy,
                 "x": float(self.x), "y": float(self.y), "yaw": float(self.yaw),
+                "t": float(self.time),
             }
             views.append(item)
             if on_view is not None:

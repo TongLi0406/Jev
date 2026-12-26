@@ -111,7 +111,7 @@ def make_request(state_text, image_path):
 
 def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard=True,
                 save_frames_dir=None, dagger_frames_dir=None, dagger_writer=None,
-                dagger_split="dagger", arena_file=None, map_prior=None):
+                dagger_split="dagger", arena_file=None, map_prior=None, dynamic_map=None):
     if save_frames_dir:
         os.makedirs(save_frames_dir, exist_ok=True)
         frame0 = os.path.join(save_frames_dir, "d00000.png")
@@ -130,9 +130,12 @@ def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard
         req["arena_file"] = arena_file
     if map_prior is not None:
         req["map_prior"] = bool(map_prior)
+    if dynamic_map is not None:
+        req["dynamic_map"] = bool(dynamic_map)
     resp = server.call(req)
     arena = resp.get("arena")
     arena_map_prior = resp.get("map_prior")
+    arena_dynamic_map = resp.get("dynamic_map")
     st = resp["state"]
     text = resp["state_text"]
     frame_cur = frame0
@@ -211,6 +214,9 @@ def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard
             "conf": conf, "guard_override_delta": d_ovr,
             "look_delta": d_look, "reverse_delta": d_rev, "dock_delta": d_dock,
             "t_after": result["time_s"],
+            "peds": st.get("peds", []), "dynamic": st.get("dynamic"),
+            "ped_min_clearance": result.get("ped_min_clearance_m"),
+            "dyn_cleared_cells": result.get("dyn_cleared_cells"),
         })
         guard_override_events += 1 if d_ovr > 0 else 0
         look_events += 1 if d_look > 0 else 0
@@ -241,6 +247,8 @@ def run_episode(server, seed, policy, model=None, mlp=None, max_time=80.0, guard
         "elapsed_s": round(time.time() - t0, 1),
         "frames": int(ranged),
         "map_prior": arena_map_prior,
+        "dynamic_map": (bool(arena_dynamic_map) if arena_dynamic_map is not None
+                        else bool(result.get("dynamic_map"))),
         "arena": arena,
         "trace": row_trace,
     })
@@ -264,6 +272,8 @@ def main():
                     help="使用指定场地的 JSON（长路线/微型城市，如 data/osm/anting_city_anting_2700.json）")
     ap.add_argument("--no-map-prior", action="store_true",
                     help="关闭城市场地的静态地图先验（消融：仅靠 360° 深度记忆探索）")
+    ap.add_argument("--no-dynamic-map", action="store_true",
+                    help="关闭动态分层地图（房间行人场景基线：沿用只增不减的静态记忆）")
     args = ap.parse_args()
     seeds = parse_seeds(args.seeds)
     guard = not args.no_guard
@@ -299,11 +309,15 @@ def main():
                 dagger_writer=dagger_writer, dagger_split=args.tag,
                 arena_file=args.arena_file,
                 map_prior=(False if args.no_map_prior else None),
+                dynamic_map=(False if args.no_dynamic_map else None),
             )
             rows.append(res)
             extra = ""
             if res["latency_ms_median"] is not None:
                 extra = f" lat={res['latency_ms_median']:.0f}ms"
+            if res.get("ped_min_clearance_m") is not None:
+                extra += (f" ped_clr={res['ped_min_clearance_m']}"
+                          f" ped_hit={res.get('ped_contact')}")
             print(f"{args.policy:6s} seed{seed:2d} {res['end_reason']:14s} safe={res['safe']} "
                   f"t={res['time_s']:5.2f}s dec={res['decision_calls']:3d} looks={res['looks']} "
                   f"ovr={res['guard_overrides']:2d} rev={res['reverse_steps']} "
@@ -331,6 +345,10 @@ def main():
         "total_reverse_events": sum(r.get("reverse_events", 0) for r in rows),
         "total_guard_overrides": sum(r["guard_overrides"] for r in rows),
         "total_guard_override_events": sum(r.get("guard_override_events", 0) for r in rows),
+        "total_ped_contacts": sum(1 for r in rows if r.get("ped_contact")),
+        "min_ped_clearance_m": min((r["ped_min_clearance_m"] for r in rows
+                                    if r.get("ped_min_clearance_m") is not None), default=None),
+        "dynamic_map": bool(rows[0].get("dynamic_map")) if rows else False,
         "expert_agreed": agreed, "expert_compared": compared,
         "expert_agreement_rate": round(agreed / compared, 4) if compared else None,
         "latency_ms_median": (round(float(statistics.median(
